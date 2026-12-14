@@ -18,6 +18,8 @@ services:
       LIVEKIT_WS_URL: ${LIVEKIT_WS_URL:-wss://live.classbackupapp.in}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      GDRIVE_CREDENTIALS_DIR: /app/uploads/.secrets
+      FIREBASE_SERVICE_ACCOUNT_PATH: /app/uploads/.secrets/firebase-service-account.json
       TWILIO_SID: ${TWILIO_SID:-}
       TWILIO_TOKEN: ${TWILIO_TOKEN:-}
     volumes:

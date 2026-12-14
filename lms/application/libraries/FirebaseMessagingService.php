@@ -19,6 +19,9 @@ class FirebaseMessagingService
     {
         $this->ci =& get_instance();
         $this->credentialsPath = trim((string) getenv('FIREBASE_SERVICE_ACCOUNT_PATH'));
+        if ($this->credentialsPath === '') {
+            $this->credentialsPath = rtrim(FCPATH . 'uploads/.secrets', '/\\') . '/firebase-service-account.json';
+        }
         $this->projectId = trim((string) getenv('FIREBASE_PROJECT_ID'));
     }
 
