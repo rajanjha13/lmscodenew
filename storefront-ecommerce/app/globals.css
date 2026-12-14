@@ -1,0 +1,229 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: var(--font-body, 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+  --font-display: var(--font-heading, 'Outfit', ui-sans-serif, system-ui, sans-serif);
+}
+
+html, body {
+  background-color: var(--light-bg, #F8FAFC); /* nex.bg */
+  color: var(--light-ink, #0F172A); /* nex.ink */
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Subtle EdTech ambient background canvas (dot matrix + soft brand glow orbs) */
+.nex-dot-grid {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.11) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+}
+
+@keyframes nex-ambient-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(22px, -16px, 0) scale(1.06); }
+}
+
+.nex-ambient-orb {
+  animation: nex-ambient-drift 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes nex-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.nex-step-in {
+  animation: nex-step-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@layer components {
+  .nex-btn {
+    @apply inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-all
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-nex-accent;
+  }
+  .nex-btn-primary {
+    @apply nex-btn;
+    color: var(--brand-contrast, #ffffff);
+    background: linear-gradient(135deg, var(--brand, #5b4ee8), var(--brand-grad-to, #7c5cff));
+    box-shadow: 0 7px 0 #12184b, 0 12px 24px rgba(18, 24, 75, 0.18);
+    transform: translateY(0);
+  }
+  .nex-btn-primary:hover {
+    filter: saturate(1.08) brightness(1.04);
+    transform: translateY(-1px);
+  }
+  .nex-btn-primary:active {
+    box-shadow: 0 3px 0 #12184b, 0 7px 14px rgba(18, 24, 75, 0.16);
+    transform: translateY(4px);
+  }
+  .nex-btn-accent {
+    @apply nex-btn bg-nex-accent text-nex-accentInk;
+    box-shadow: 0 7px 0 #5a4300, 0 12px 22px rgba(90, 67, 0, 0.15);
+    transform: translateY(0);
+  }
+  .nex-btn-accent:hover { filter: saturate(1.06) brightness(1.03); transform: translateY(-1px); }
+  .nex-btn-accent:active { box-shadow: 0 3px 0 #5a4300; transform: translateY(4px); }
+  .nex-btn-primary:disabled, .nex-btn-accent:disabled {
+    cursor: not-allowed;
+    filter: grayscale(.35);
+    opacity: .62;
+    box-shadow: 0 3px 0 #64748b;
+    transform: none;
+  }
+  .nex-btn-ghost {
+    @apply nex-btn bg-white text-nex-ink border border-nex-line hover:bg-nex-bg;
+  }
+  .nex-card {
+    @apply bg-white border border-nex-line rounded-2xl shadow-soft;
+  }
+  .nex-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-nex-mint px-3 py-1 text-xs font-semibold text-nex-mintInk;
+  }
+  .nex-badge {
+    @apply inline-flex items-center rounded-full bg-nex-accent/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#7a5a00];
+  }
+  .nex-link {
+    @apply text-nex-brand hover:underline;
+  }
+  .nex-section {
+    @apply py-16 md:py-24;
+  }
+  /** Tighter vertical rhythm for stacked home-page sections */
+  .nex-section-tight {
+    @apply py-8 md:py-12;
+  }
+  .nex-section-title {
+    @apply text-2xl md:text-3xl font-bold text-nex-ink;
+  }
+  .nex-section-subtitle {
+    @apply mt-2 text-nex-muted;
+  }
+  /* Centered, responsive content rail for blog and other long-form pages.
+     Mirrors Tailwind's `.container` (padding 1rem → 1.5rem md → 2rem lg
+     from tailwind.config.ts) so blog content gets sane left/right gutters
+     on phones — without this pages were edge-to-edge on mobile. */
+  .nex-container {
+    @apply container;
+  }
+  /* Let the browser skip layout/paint work for lower homepage sections until
+     they approach the viewport while reserving stable space to avoid jumps. */
+  .nex-lazy-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 560px;
+  }
+}
+
+@keyframes nex-team-reveal {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nex-team-card {
+  border: 1px solid var(--light-border, #e2e8f0);
+  border-radius: 1.6rem;
+  background: var(--light-surface, #fff);
+  padding: .65rem .65rem 1.2rem;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, .08);
+  animation: nex-team-reveal .55s cubic-bezier(.22, 1, .36, 1) both;
+  transition: transform .28s ease, box-shadow .28s ease;
+}
+.nex-team-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 24px 55px rgba(15, 23, 42, .13);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .nex-home-marquee-track { animation: none !important; }
+}
+
+/* Smooth focus rings on interactive elements. */
+:focus-visible {
+  outline: none;
+}
+
+/* ---------- Lightweight prose styling for blog post HTML ---------- */
+.nex-prose { color: #0E1530; line-height: 1.75; font-size: 1rem; }
+.nex-prose > * + * { margin-top: 1em; }
+.nex-prose h2 { font-size: 1.6rem; font-weight: 700; margin-top: 2em; margin-bottom: 0.4em; color: #0E1530; }
+.nex-prose h3 { font-size: 1.3rem; font-weight: 700; margin-top: 1.6em; margin-bottom: 0.3em; color: #0E1530; }
+.nex-prose h4 { font-size: 1.1rem; font-weight: 600; margin-top: 1.4em; }
+.nex-prose p  { color: #2a3252; }
+.nex-prose a  { color: #01172e; text-decoration: underline; }
+.nex-prose ul, .nex-prose ol { margin-left: 1.25rem; }
+.nex-prose ul { list-style: disc; }
+.nex-prose ol { list-style: decimal; }
+.nex-prose li + li { margin-top: 0.35em; }
+.nex-prose blockquote { border-left: 4px solid #F4B400; padding: 0.4em 1em; background: #FFF7EE; color: #2a3252; border-radius: 0.5rem; }
+
+/* Legacy marquee animation remains available for older exports. Current course
+   strips use manual scrolling so mouse, keyboard and touch users stay in control. */
+@keyframes nex-home-marquee-slide {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.nex-home-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1.25rem; /* match gap-5 */
+  animation: nex-home-marquee-slide linear infinite;
+  will-change: transform;
+}
+.nex-home-marquee-track:hover {
+  animation-play-state: paused;
+}
+.nex-course-strip {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--brand, #5b4ee8) 50%, transparent) transparent;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.nex-course-strip > * { scroll-snap-align: start; }
+@media (max-width: 639px) {
+  .nex-course-strip {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-inline: 0.1rem 8vw;
+  }
+  .nex-course-strip::-webkit-scrollbar { display: none; }
+}
+.nex-prose code { background: #f4ebd9; padding: 0.1em 0.35em; border-radius: 0.3rem; font-size: 0.9em; }
+.nex-prose pre { background: #0E1530; color: #fff; padding: 1rem; border-radius: 0.75rem; overflow-x: auto; font-size: 0.85em; }
+.nex-prose img { max-width: 100%; height: auto; border-radius: 0.75rem; }
+.nex-blog-content iframe { max-width: 100%; width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 1rem; overflow: hidden; display: block; }
+.nex-blog-content #nex-quiz-app { max-width: 100%; }
+.nex-blog-content #nex-quiz-app .nex-header { margin-bottom: 1rem; }
+.nex-blog-content #nex-quiz-app .nex-chapter-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.nex-blog-content #nex-quiz-app .nex-btn,
+.nex-blog-content #nex-quiz-app button { font: inherit; }
+.nex-blog-content #nex-quiz-app .nex-btn,
+.nex-blog-content #nex-quiz-app .nex-small-btn,
+.nex-blog-content #nex-quiz-app .nex-restart-btn,
+.nex-blog-content #nex-quiz-app .nex-review-btn { cursor: pointer; }
+.nex-blog-content iframe[data-nex-quiz-frame="true"] { min-height: 420px; }
+.nex-prose hr  { border: 0; border-top: 1px solid #EAE3D6; margin: 2em 0; }
+.nex-prose table { width: 100%; border-collapse: collapse; }
+.nex-prose th, .nex-prose td { border: 1px solid #EAE3D6; padding: 0.5em 0.75em; text-align: left; }
+.nex-prose th { background: #FFF7EE; }
+html[data-site-mode='standard'] [data-commerce-only] { display: none !important; }
+html[data-site-mode='commerce'] [data-standard-only] { display: none !important; }
+

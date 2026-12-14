@@ -1,0 +1,4 @@
+# Bundled scrape data is large (~100MB of images). Keep it out of git but
+# leave it on disk so the importer + admin "Import scraped blogs" button work.
+scrape/images/
+scrape/api/

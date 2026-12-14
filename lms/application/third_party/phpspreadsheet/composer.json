@@ -1,0 +1,12 @@
+{
+  "name": "nexedu/php8-spreadsheet-adapter",
+  "description": "Test-only PHP 8.2 spreadsheet dependency for the LMS migration.",
+  "require": {
+    "php": "^8.2",
+    "phpoffice/phpspreadsheet": "^5.0"
+  },
+  "config": {
+    "platform": { "php": "8.2.0" },
+    "sort-packages": true
+  }
+}

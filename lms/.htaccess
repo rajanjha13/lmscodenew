@@ -1,0 +1,88 @@
+RewriteEngine On
+
+# Legacy public-theme URLs now live in the separately built React storefront.
+# Keep old bookmarks and search links working without loading the retired PHP
+# marketing templates. Authentication, payments, admin and LMS routes are not
+# affected by these redirects.
+RewriteRule ^courses-offered/?$ https://test.nexedu.org/home/courses/ [R=301,L,NE]
+RewriteRule ^(?:courses-details|course-details|courses/details|course/details|course|courses)/([^/]+)/?$ https://test.nexedu.org/home/courses/$1/ [R=301,L,NE]
+RewriteRule ^free-books/?$ https://test.nexedu.org/home/free-books/ [R=301,L,NE]
+RewriteRule ^free-books/([^/]+)/?$ https://test.nexedu.org/home/free-books/$1/ [R=301,L,NE]
+RewriteRule ^blog/?$ https://test.nexedu.org/home/blog/ [R=301,L,NE]
+RewriteRule ^blog/([^/]+)/?$ https://test.nexedu.org/home/blog/$1/ [R=301,L,NE]
+RewriteRule ^(?:facilities|about|about-us)/?$ https://test.nexedu.org/home/about/ [R=301,L,NE]
+RewriteRule ^(?:gallery|video-gallery)/?$ https://test.nexedu.org/home/ [R=301,L,NE]
+RewriteRule ^contact-us/?$ https://test.nexedu.org/home/contact/ [R=301,L,NE]
+RewriteRule ^(?:privacy-policy|privacyandpolicy)/?$ https://test.nexedu.org/home/privacy/ [R=301,L,NE]
+RewriteRule ^(?:term-condition|terms-conditions)/?$ https://test.nexedu.org/home/terms/ [R=301,L,NE]
+
+# Never expose repository metadata, environment files, hidden credentials, or
+# deployment artefacts from the web root. ACME validation remains allowed.
+RewriteRule "(^|/)\.(?!well-known(?:/|$))" - [R=404,L,NC]
+RewriteRule "(^|/)(?:\.env(?:\..*)?|composer\.(?:json|lock)|package(?:-lock)?\.json|phpunit\.xml(?:\.dist)?|.*\.(?:bak|backup|old|orig|save|sql|log|tgz|tar|zip))$" - [R=404,L,NC]
+
+# ============================================================
+# Security Headers
+# ============================================================
+<IfModule mod_headers.c>
+    # Prevent clickjacking - only allow this site in iframes on same origin
+    Header always set X-Frame-Options "SAMEORIGIN"
+    # Prevent MIME type sniffing
+    Header always set X-Content-Type-Options "nosniff"
+    # Enable XSS filter in browsers
+    Header always set X-XSS-Protection "1; mode=block"
+    # Don't send referrer when navigating to external sites
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    # Prevent caching of sensitive pages
+    Header always set Cache-Control "no-store, no-cache, must-revalidate" "expr=%{REQUEST_URI} =~ m#^/(admin|student|teacher)#"
+</IfModule>
+
+# Forward the HTTP Authorization header to PHP. Apache+PHP-FPM/CGI on most
+# shared hosts (Hostinger, cPanel/LiteSpeed) strips it by default, which makes
+# every Bearer-token API call (/api/v1/me, /cart, /orders, …) silently 401
+# even though /api/v1/auth/login returned a valid token. This rule republishes
+# it as REDIRECT_HTTP_AUTHORIZATION which api_v1_extract_bearer() reads.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+RewriteCond $1 !^(index\.php|css|files|fonts|images|front_page|js)
+# Allow everything except real files/folders to go to index.php.
+# robots.txt / sitemap*.xml / llms.txt are intentionally NOT excluded —
+# they are generated dynamically by the SEO controller (see
+# application/controllers/api/v1/Seo.php). If you ever drop a static
+# robots.txt or sitemap.xml at the document root it will still win
+# because the next two RewriteConds skip real files.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php/$1 [L,QSA]
+
+IndexIgnore *
+
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the “ea-php74” package as the default “PHP” programming language.
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php74 .php .php7 .phtml
+</IfModule>
+# php -- END cPanel-generated handler, do not edit
+
+
+# Keep the private LMS out of search engines and AI indexes.
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex"
+</IfModule>
+
+# Test-stage static asset caching. Dynamic PHP routes remain uncached.
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
+    ExpiresByType application/font-woff2 "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+    ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType image/avif "access plus 30 days"
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|woff2?|svg|png|jpe?g|webp|avif)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>

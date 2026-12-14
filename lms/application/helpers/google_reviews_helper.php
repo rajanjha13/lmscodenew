@@ -1,0 +1,259 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Google Business Profile reviews helper.
+ *
+ * The cleanest public-API path to Google Business Profile reviews on a
+ * shared-hosting LMS is the **Places API → Place Details** endpoint.
+ *
+ *   https://maps.googleapis.com/maps/api/place/details/json
+ *     ?place_id=<id>
+ *     &fields=name,rating,user_ratings_total,reviews,url
+ *     &reviews_sort=newest
+ *     &key=<server-side-key>
+ *
+ * It returns the up-to-five most recent reviews as exposed by Google. We
+ * cache the normalised payload in `general_settings` (key
+ * `google_reviews_cache`) so the storefront API hit is one DB row, never an
+ * outbound HTTP call.
+ *
+ * IMPORTANT: Place Details is a **billed** API call. To keep costs strictly
+ * predictable we only ever hit Google when the admin manually clicks
+ * "Refresh now" in Website Builder. Read-path callers always serve the
+ * cached payload as-is (or empty if the admin has never refreshed).
+ *
+ * Only reviews that include actual text are kept — rating-only reviews are
+ * dropped because they look empty on the storefront card.
+ *
+ * Fields returned to the storefront:
+ *   - rating (overall, 0–5)
+ *   - total  (user_ratings_total)
+ *   - place_url (link to the Google listing)
+ *   - reviews: [{author_name, author_url, profile_photo_url, rating, text,
+ *               relative_time, time_iso}]
+ */
+
+if (!function_exists('google_reviews_cache_read')) {
+    function google_reviews_cache_read()
+    {
+        $CI =& get_instance();
+        if (!$CI->db->table_exists('general_settings')) return null;
+        $row = $CI->db_model->select_data('velue_text', 'general_settings', array('key_text' => 'google_reviews_cache'), 1);
+        if (empty($row)) return null;
+        $j = json_decode((string) $row[0]['velue_text'], true);
+        return is_array($j) ? $j : null;
+    }
+}
+
+if (!function_exists('google_reviews_cache_write')) {
+    function google_reviews_cache_write(array $payload)
+    {
+        $CI =& get_instance();
+        $payload['cached_at'] = date('Y-m-d H:i:s');
+        $val = json_encode($payload, JSON_UNESCAPED_SLASHES);
+        $row = $CI->db_model->select_data('id', 'general_settings', array('key_text' => 'google_reviews_cache'), 1);
+        if (empty($row)) {
+            $CI->db_model->insert_data('general_settings', array(
+                'key_text'   => 'google_reviews_cache',
+                'velue_text' => $val,
+            ));
+        } else {
+            $CI->db->where('key_text', 'google_reviews_cache')->update('general_settings', array('velue_text' => $val));
+        }
+    }
+}
+
+if (!function_exists('google_reviews_fetch_remote')) {
+    /**
+     * Hit the Places API and return a normalised payload, or array('error'=>...).
+     */
+    function google_reviews_fetch_remote($api_key, $place_id, $min_stars = 0)
+    {
+        $api_key  = trim((string) $api_key);
+        $place_id = trim((string) $place_id);
+        if ($api_key === '' || $place_id === '') {
+            return array('error' => 'Missing API key or Place ID.');
+        }
+
+        $url = 'https://maps.googleapis.com/maps/api/place/details/json'
+             . '?place_id=' . urlencode($place_id)
+             . '&fields=' . urlencode('name,rating,user_ratings_total,reviews,url')
+             . '&reviews_sort=newest'
+             . '&key=' . urlencode($api_key);
+
+        $body = google_reviews_http_get($url);
+        if ($body === false) {
+            return array('error' => 'Could not reach Google Places API.');
+        }
+        $j = json_decode($body, true);
+        if (!is_array($j)) {
+            return array('error' => 'Invalid JSON from Google Places API.');
+        }
+        $status = isset($j['status']) ? (string) $j['status'] : 'UNKNOWN';
+        if ($status !== 'OK') {
+            $msg = isset($j['error_message']) ? (string) $j['error_message'] : $status;
+            return array('error' => 'Google: ' . $msg);
+        }
+        $r = isset($j['result']) && is_array($j['result']) ? $j['result'] : array();
+
+        $min = (int) $min_stars;
+        $reviews     = array();
+        $all_reviews = array(); // all reviews with text, regardless of star rating
+
+        if (!empty($r['reviews']) && is_array($r['reviews'])) {
+            foreach ($r['reviews'] as $rv) {
+                if (!is_array($rv)) continue;
+                $rating = isset($rv['rating']) ? (int) $rv['rating'] : 0;
+
+                /* Only keep reviews that include written text — rating-only
+                 * reviews render as a blank card on the storefront. */
+                $text = isset($rv['text']) ? trim((string) $rv['text']) : '';
+                if ($text === '') continue;
+
+                $time   = isset($rv['time']) ? (int) $rv['time'] : 0;
+                $entry  = array(
+                    'author_name'       => isset($rv['author_name']) ? (string) $rv['author_name'] : '',
+                    'author_url'        => isset($rv['author_url'])  ? (string) $rv['author_url']  : '',
+                    'profile_photo_url' => isset($rv['profile_photo_url']) ? (string) $rv['profile_photo_url'] : '',
+                    'rating'            => $rating,
+                    'text'              => $text,
+                    'relative_time'     => isset($rv['relative_time_description']) ? (string) $rv['relative_time_description'] : '',
+                    'time_iso'          => $time > 0 ? date('c', $time) : '',
+                );
+
+                $all_reviews[] = $entry;
+                if ($min <= 0 || $rating >= $min) {
+                    $reviews[] = $entry;
+                }
+            }
+        }
+
+        // Fallback: if the star-rating filter removed ALL text reviews, show
+        // all text reviews regardless of rating. This prevents an empty section
+        // when the 5 most-recent Google reviews happen to be below the threshold.
+        if (empty($reviews) && !empty($all_reviews)) {
+            $reviews = $all_reviews;
+        }
+
+        return array(
+            'rating'      => isset($r['rating']) ? (float) $r['rating'] : 0.0,
+            'total'       => isset($r['user_ratings_total']) ? (int) $r['user_ratings_total'] : 0,
+            'place_url'   => isset($r['url']) ? (string) $r['url'] : '',
+            'place_name'  => isset($r['name']) ? (string) $r['name'] : '',
+            'reviews'     => $reviews,
+            'raw_count'   => count($all_reviews),   // for admin diagnostics
+            'shown_count' => count($reviews),
+        );
+
+    }
+}
+
+if (!function_exists('google_reviews_http_get')) {
+    /**
+     * Use cURL when available, otherwise file_get_contents. Always 6 s timeout.
+     */
+    function google_reviews_http_get($url)
+    {
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, array(
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_CONNECTTIMEOUT => 4,
+                CURLOPT_TIMEOUT        => 6,
+                CURLOPT_USERAGENT      => 'WhiteLabelLMSStorefront/1.0',
+                CURLOPT_SSL_VERIFYPEER => true,
+            ));
+            $body = curl_exec($ch);
+            $err  = curl_errno($ch);
+            curl_close($ch);
+            if ($err !== 0 || $body === false) return false;
+            return $body;
+        }
+        $ctx = stream_context_create(array('http' => array('timeout' => 6, 'header' => "User-Agent: WhiteLabelLMSStorefront/1.0\r\n")));
+        $body = @file_get_contents($url, false, $ctx);
+        return $body === false ? false : $body;
+    }
+}
+
+if (!function_exists('google_reviews_resolve')) {
+    /**
+     * Returns the cached payload, or empty if the admin has never refreshed.
+     *
+     * IMPORTANT: this function does NOT contact Google in the read path
+     * (i.e. when `$force === false`). Place Details is a paid call —
+     * we only ever hit it when the admin clicks "Refresh now" in the
+     * Website Builder, which calls this function with `$force = true`.
+     *
+     * @param bool $force  When true, bypass the cache and fetch from the
+     *                     Places API. Otherwise return cached payload as-is.
+     */
+    function google_reviews_resolve($force = false)
+    {
+        $CI =& get_instance();
+        $CI->load->helper('website_builder');
+
+        $enabled = (string) wb_get('google_reviews_enabled', '0') === '1';
+        $cached  = google_reviews_cache_read();
+
+        // Read path: never call Google. Just return whatever's cached
+        // (filtered by the current "enabled" toggle so disabling the
+        // feature in the admin hides the block immediately).
+        if (!$force) {
+            if (!$enabled) {
+                return array(
+                    'enabled'   => false,
+                    'rating'    => 0.0, 'total' => 0, 'reviews' => array(),
+                    'place_url' => '', 'place_name' => '',
+                );
+            }
+            if (is_array($cached)) {
+                $cached['enabled'] = true;
+                return $cached;
+            }
+            return array(
+                'enabled'    => true,
+                'rating'     => 0.0, 'total' => 0, 'reviews' => array(),
+                'place_url'  => '', 'place_name' => '',
+                'never_refreshed' => true,
+            );
+        }
+
+        // Forced refresh — only happens from the admin "Refresh now" button.
+        // We still respect the disabled flag so an admin can't accidentally
+        // burn quota by hitting the AJAX endpoint while the toggle is off.
+        if (!$enabled) {
+            return array(
+                'enabled' => false,
+                'error'   => 'Google reviews are disabled. Enable the toggle in the Google Reviews tab and save first.',
+                'rating'  => 0.0, 'total' => 0, 'reviews' => array(),
+                'place_url' => '', 'place_name' => '',
+            );
+        }
+
+        $fresh = google_reviews_fetch_remote(
+            wb_get('google_places_api_key', ''),
+            wb_get('google_place_id', ''),
+            (int) wb_get('google_reviews_min_stars', '4')
+        );
+        if (isset($fresh['error'])) {
+            // Serve stale cache on error to keep the home page populated.
+            if (is_array($cached)) {
+                $cached['enabled'] = true;
+                $cached['stale']   = true;
+                $cached['error']   = $fresh['error'];
+                return $cached;
+            }
+            return array(
+                'enabled' => true, 'error' => $fresh['error'],
+                'rating'  => 0.0, 'total' => 0, 'reviews' => array(),
+                'place_url' => '', 'place_name' => '',
+            );
+        }
+        google_reviews_cache_write($fresh);
+        $fresh['enabled']   = true;
+        $fresh['cached_at'] = date('Y-m-d H:i:s');
+        return $fresh;
+    }
+}

@@ -1,0 +1,51 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Permanent 301 redirects for common / legacy URL aliases
+  RewriteRule ^privacy-policy/?$ /privacy/ [R=301,L,NC]
+  RewriteRule ^(terms-and-conditions|terms-of-service|terms-conditions)/?$ /terms/ [R=301,L,NC]
+  RewriteRule ^return-policy/?$ /return/ [R=301,L,NC]
+  RewriteRule ^(refund|cancellation-policy|refund-and-cancellation-policy)/?$ /refund-policy/ [R=301,L,NC]
+  RewriteRule ^shipping/?$ /shipping-policy/ [R=301,L,NC]
+  RewriteRule ^about-us/?$ /about/ [R=301,L,NC]
+  RewriteRule ^contact-us/?$ /contact/ [R=301,L,NC]
+  RewriteRule ^choose-course/?$ /courses/ [R=301,L,NC]
+  RewriteRule ^e-library-course/?$ /free-books/ [R=301,L,NC]
+
+  # Content pages use one reusable runtime template. The PHP proxy injects
+  # fresh SEO metadata and the React client fetches the current institute API.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^courses/([^/]+)/?$ course-seo.php?slug=$1 [L,QSA,B]
+  RewriteRule ^blog/category/([^/]+)/?$ blog/?category=$1 [R=301,L,NE]
+  RewriteRule ^blog/tag/([^/]+)/?$ blog/?tag=$1 [R=301,L,NE]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^blog/([^/]+)/?$ blog-seo.php?slug=$1 [L,QSA,B]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^free-books/([^/]+)/?$ library-seo.php?slug=$1 [L,QSA,B]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  Header always set Content-Security-Policy "frame-ancestors 'self'; base-uri 'self'; object-src 'none';"
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/avif "access plus 30 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+</IfModule>
+
+

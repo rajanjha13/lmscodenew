@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: LMS Courses Feed API
+  description: Public endpoint to fetch all published courses with detailed pricing, delivery formats, and add-on choices. Designed for LLMs and n8n AI agents.
+  version: 1.0.0
+servers:
+  - url: https://app.nexedu.org
+    description: LMS Backend Server (replace with your actual backend sub-domain)
+paths:
+  /api/v1/seo/courses-feed:
+    get:
+      summary: Retrieve all published courses with detailed pricing
+      description: Returns a comprehensive list of all active/published courses, their base pricing, live/recorded options, physical books, validity extensions, extra devices, and custom add-on groups.
+      responses:
+        '200':
+          description: Successful response containing the course list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      count:
+                        type: integer
+                        description: Number of courses returned.
+                        example: 3
+                      courses:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CourseFeedItem'
+components:
+  schemas:
+    CourseFeedItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 12
+        name:
+          type: string
+          example: "Class 12 Accounts Comprehensive Batch"
+        slug:
+          type: string
+          example: "class-12-accounts-comprehensive-batch"
+        path:
+          type: string
+          example: "/courses/class-12-accounts-comprehensive-batch"
+        url:
+          type: string
+          example: "https://www.nexedu.org/courses/class-12-accounts-comprehensive-batch"
+        image_url:
+          type: string
+          example: "https://app.nexedu.org/uploads/courses/course_image.png"
+        description:
+          type: string
+          example: "Full syllabus coverage of Class 12 Accounts including CBSE & ISC boards."
+        pricing:
+          type: object
+          properties:
+            base_price:
+              type: number
+              example: 4999.00
+            mrp:
+              type: number
+              example: 7999.00
+            live_class:
+              $ref: '#/components/schemas/PricingFeature'
+            recorded_class:
+              $ref: '#/components/schemas/PricingFeature'
+            hardcopy_books:
+              $ref: '#/components/schemas/PricingFeature'
+            extra_validity:
+              type: object
+              properties:
+                available:
+                  type: boolean
+                  example: true
+                price:
+                  type: number
+                  example: 500.00
+                days:
+                  type: integer
+                  example: 90
+                label:
+                  type: string
+                  example: "3 Months Extra"
+            extra_devices:
+              type: object
+              properties:
+                available:
+                  type: boolean
+                  example: true
+                price:
+                  type: number
+                  example: 300.00
+                max_count:
+                  type: integer
+                  example: 2
+        addon_groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/AddonGroup'
+    PricingFeature:
+      type: object
+      properties:
+        available:
+          type: boolean
+          example: true
+        price:
+          type: number
+          example: 1000.00
+    AddonGroup:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "g1"
+        label:
+          type: string
+          example: "Choose your study material"
+        type:
+          type: string
+          enum: [single, multi]
+          example: "single"
+        required:
+          type: integer
+          example: 1
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                example: "o1"
+              label:
+                type: string
+                example: "PDF Only (No extra charge)"
+              price_delta:
+                type: number
+                example: 0.00
+              sku:
+                type: string
+                example: "pdf-only"
+              default_selected:
+                type: integer
+                example: 1

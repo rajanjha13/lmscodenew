@@ -1,0 +1,16 @@
+# Learning site
+
+> Configure Website Builder → Public site URL and rebuild for your brand.
+
+## Site
+
+- [Home](https://test.nexedu.org/home/)
+- [Courses](https://test.nexedu.org/home/courses)
+- [Free book library](https://test.nexedu.org/home/free-books)
+- [Blog](https://test.nexedu.org/home/blog)
+- [Contact us](https://test.nexedu.org/home/contact)
+
+## Optional
+
+- [Sitemap](https://test.nexedu.org/home/sitemap.xml)
+- [llms-full.txt](https://test.nexedu.org/home/llms-full.txt): expanded variant.

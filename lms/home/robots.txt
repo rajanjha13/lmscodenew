@@ -1,0 +1,168 @@
+User-Agent: *
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+Disallow: /*?utm_*
+Disallow: /*?ref=*
+Disallow: /*?gclid=*
+Disallow: /*?fbclid=*
+
+User-Agent: GPTBot
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: OAI-SearchBot
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: ChatGPT-User
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: PerplexityBot
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: Perplexity-User
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: ClaudeBot
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: Claude-User
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: anthropic-ai
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: Google-Extended
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: Applebot-Extended
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: Bytespider
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: Amazonbot
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: CCBot
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: cohere-ai
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: YouBot
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: meta-externalagent
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+User-Agent: DuckAssistBot
+Allow: /home/
+Disallow: /home/cart
+Disallow: /home/checkout
+Disallow: /home/my-account
+Disallow: /home/my-orders
+Disallow: /home/return
+Disallow: /home/cancel
+
+Host: https://test.nexedu.org
+Sitemap: https://test.nexedu.org/home/sitemap.xml
