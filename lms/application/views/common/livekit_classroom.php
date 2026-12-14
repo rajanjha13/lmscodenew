@@ -701,6 +701,8 @@ $localSdkUrl = base_url('assets/js/livekit-client.umd.min.js');
       const CONFIG = {
         wsUrl: <?php echo json_encode($wsUrl); ?>,
         token: <?php echo json_encode($lkToken); ?>,
+        roomName: <?php echo json_encode((string)($livekit_room ?? '')); ?>,
+        moderateUrl: <?php echo json_encode(site_url('teacher_profile/livekit_moderate')); ?>,
         isTeacher: <?php echo $isTeacher ? 'true' : 'false'; ?>,
         canPublish: <?php echo $canPublish ? 'true' : 'false'; ?>,
         displayName: <?php echo json_encode($displayName); ?>,
@@ -812,6 +814,18 @@ $localSdkUrl = base_url('assets/js/livekit-client.umd.min.js');
           room.localParticipant.publishData(bytes, { reliable: true });
         } catch (e) {}
       }
+      function postServerMod(params) {
+        if (!CONFIG.isTeacher || !CONFIG.moderateUrl || !CONFIG.roomName) return;
+        try {
+          const body = new URLSearchParams(Object.assign({ room: CONFIG.roomName }, params));
+          fetch(CONFIG.moderateUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString(),
+          }).catch(function () {});
+        } catch (e) {}
+      }
 
       if (btnToggleParticipants && participantsDrawer) {
         btnToggleParticipants.addEventListener('click', function () {
@@ -832,6 +846,7 @@ $localSdkUrl = base_url('assets/js/livekit-client.umd.min.js');
       if (btnMuteAll) {
         btnMuteAll.addEventListener('click', function () {
           sendModCommand({ type: 'mod_mute_all' });
+          postServerMod({ action: 'mute_all' });
         });
       }
       if (btnLockMic) {
@@ -840,6 +855,7 @@ $localSdkUrl = base_url('assets/js/livekit-client.umd.min.js');
           btnLockMic.textContent = 'Block Unmute: ' + (micLockedByTeacher ? 'ON' : 'OFF');
           btnLockMic.style.background = micLockedByTeacher ? '#dc2626' : 'rgba(255,255,255,0.08)';
           sendModCommand({ type: 'mod_lock_mic', locked: micLockedByTeacher });
+          postServerMod({ action: 'permissions', mic_locked: micLockedByTeacher ? '1' : '0', chat_locked: chatLockedByTeacher ? '1' : '0' });
         });
       }
       if (btnLockChat) {
@@ -848,6 +864,7 @@ $localSdkUrl = base_url('assets/js/livekit-client.umd.min.js');
           btnLockChat.textContent = 'Block Chat: ' + (chatLockedByTeacher ? 'ON' : 'OFF');
           btnLockChat.style.background = chatLockedByTeacher ? '#dc2626' : 'rgba(255,255,255,0.08)';
           sendModCommand({ type: 'mod_lock_chat', locked: chatLockedByTeacher });
+          postServerMod({ action: 'permissions', mic_locked: micLockedByTeacher ? '1' : '0', chat_locked: chatLockedByTeacher ? '1' : '0' });
         });
       }
       if (participantsDrawerList) {
@@ -857,6 +874,7 @@ $localSdkUrl = base_url('assets/js/livekit-client.umd.min.js');
           const targetId = btn.getAttribute('data-kick');
           if (targetId && confirm('Remove this student from the live class?')) {
             sendModCommand({ type: 'mod_kick', targetIdentity: targetId });
+            postServerMod({ action: 'kick', identity: targetId });
           }
         });
       }
@@ -936,7 +954,16 @@ $localSdkUrl = base_url('assets/js/livekit-client.umd.min.js');
         }, 1600);
       }
 
-      room.on(LK.RoomEvent.ParticipantConnected, updateParticipants);
+      room.on(LK.RoomEvent.ParticipantConnected, function () {
+        updateParticipants();
+        if (CONFIG.isTeacher && (micLockedByTeacher || chatLockedByTeacher)) {
+          setTimeout(function () {
+            if (micLockedByTeacher) sendModCommand({ type: 'mod_lock_mic', locked: true });
+            if (chatLockedByTeacher) sendModCommand({ type: 'mod_lock_chat', locked: true });
+            postServerMod({ action: 'permissions', mic_locked: micLockedByTeacher ? '1' : '0', chat_locked: chatLockedByTeacher ? '1' : '0' });
+          }, 800);
+        }
+      });
       room.on(LK.RoomEvent.ParticipantDisconnected, function (participant) {
         updateParticipants();
         const id = participant && participant.identity ? String(participant.identity) : '';

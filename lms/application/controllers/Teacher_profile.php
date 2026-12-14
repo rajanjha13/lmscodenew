@@ -686,6 +686,88 @@ class Teacher_profile extends CI_Controller {
                redirect(site_url('teacher/live-class'));
     	}
     }
+
+	public function livekit_moderate(){
+		header('Content-Type: application/json');
+		if (empty($this->session->userdata('uid'))) {
+			echo json_encode(array('ok' => false, 'error' => 'Unauthorized'));
+			return;
+		}
+		$this->load->helper('livekit');
+		$room = trim((string)$this->input->post('room'));
+		$action = trim((string)$this->input->post('action'));
+		$identity = trim((string)$this->input->post('identity'));
+		$micLocked = ((string)$this->input->post('mic_locked') === '1');
+		$chatLocked = ((string)$this->input->post('chat_locked') === '1');
+
+		if ($room === '' || $action === '') {
+			echo json_encode(array('ok' => false, 'error' => 'Missing room or action'));
+			return;
+		}
+
+		if ($action === 'kick' && $identity !== '') {
+			$res = nexedu_livekit_room_service($this, 'RemoveParticipant', $room, array('identity' => $identity));
+			echo json_encode($res);
+			return;
+		}
+
+		$list = nexedu_livekit_room_service($this, 'ListParticipants', $room);
+		$participants = (!empty($list['ok']) && !empty($list['data']['participants']) && is_array($list['data']['participants']))
+			? $list['data']['participants'] : array();
+
+		if ($action === 'mute_all') {
+			$muted = 0;
+			foreach ($participants as $p) {
+				$pid = (string)($p['identity'] ?? '');
+				if ($pid === '' || stripos($pid, 'teacher_') === 0 || stripos($pid, 'admin_') === 0) continue;
+				$tracks = !empty($p['tracks']) && is_array($p['tracks']) ? $p['tracks'] : array();
+				foreach ($tracks as $t) {
+					if (strtoupper((string)($t['type'] ?? '')) === 'AUDIO' && !empty($t['sid'])) {
+						nexedu_livekit_room_service($this, 'MutePublishedTrack', $room, array(
+							'identity'  => $pid,
+							'track_sid' => (string)$t['sid'],
+							'muted'     => true,
+						));
+						$muted++;
+					}
+				}
+			}
+			echo json_encode(array('ok' => true, 'muted' => $muted));
+			return;
+		}
+
+		if ($action === 'permissions') {
+			$updated = 0;
+			foreach ($participants as $p) {
+				$pid = (string)($p['identity'] ?? '');
+				if ($pid === '' || stripos($pid, 'teacher_') === 0 || stripos($pid, 'admin_') === 0) continue;
+				if ($micLocked && !empty($p['tracks']) && is_array($p['tracks'])) {
+					foreach ($p['tracks'] as $t) {
+						if (strtoupper((string)($t['type'] ?? '')) === 'AUDIO' && !empty($t['sid'])) {
+							nexedu_livekit_room_service($this, 'MutePublishedTrack', $room, array(
+								'identity'  => $pid,
+								'track_sid' => (string)$t['sid'],
+								'muted'     => true,
+							));
+						}
+					}
+				}
+				nexedu_livekit_room_service($this, 'UpdateParticipant', $room, array(
+					'identity'   => $pid,
+					'permission' => array(
+						'canSubscribe'   => true,
+						'canPublish'     => !$micLocked,
+						'canPublishData' => !$chatLocked,
+					),
+				));
+				$updated++;
+			}
+			echo json_encode(array('ok' => true, 'updated' => $updated));
+			return;
+		}
+
+		echo json_encode(array('ok' => false, 'error' => 'Unknown action'));
+	}
     public function push_notification_android($batch_id='',$title='',$where='',$student_id=''){
         $this->load->library('FirebaseMessagingService');
         $data = array('where' => (string) $where);

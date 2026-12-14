@@ -172,3 +172,52 @@ if (!function_exists('nexedu_livekit_create_token')) {
         return $h64 . '.' . $p64 . '.' . nexedu_livekit_b64url($sig);
     }
 }
+
+if (!function_exists('nexedu_livekit_room_service')) {
+    /**
+     * Calls LiveKit RoomService Twirp API (RemoveParticipant, UpdateParticipant, MutePublishedTrack, ListParticipants).
+     */
+    function nexedu_livekit_room_service($ci, $method, $roomName, array $body = array())
+    {
+        $cfg = nexedu_livekit_get_config($ci);
+        if (empty($cfg['wsUrl']) || empty($cfg['apiKey']) || empty($cfg['apiSecret'])) {
+            return array('ok' => false, 'error' => 'LiveKit not configured');
+        }
+        $httpBase = preg_replace('/^wss:/i', 'https:', rtrim($cfg['wsUrl'], '/'));
+        $httpBase = preg_replace('/^ws:/i', 'http:', $httpBase);
+        $url = $httpBase . '/twirp/livekit.RoomService/' . ltrim((string)$method, '/');
+
+        $adminToken = nexedu_livekit_create_token($cfg['apiKey'], $cfg['apiSecret'], array(
+            'identity'   => 'lms_server_admin',
+            'name'       => 'LMS Admin',
+            'room'       => (string)$roomName,
+            'roomAdmin'  => true,
+            'ttlSeconds' => 120,
+        ));
+
+        $payload = array_merge(array('room' => (string)$roomName), $body);
+        $ch = curl_init($url);
+        curl_setopt_array($ch, array(
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_HTTPHEADER     => array(
+                'Content-Type: application/json',
+                'Authorization: Bearer ' . $adminToken,
+            ),
+            CURLOPT_POSTFIELDS     => json_encode($payload, JSON_UNESCAPED_SLASHES),
+        ));
+        $resp = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+
+        $decoded = is_string($resp) ? json_decode($resp, true) : null;
+        return array(
+            'ok'     => ($code >= 200 && $code < 300),
+            'status' => $code,
+            'data'   => $decoded,
+            'error'  => $err ?: ($decoded['msg'] ?? ''),
+        );
+    }
+}

@@ -410,7 +410,7 @@
             <div>
                 <div class="td_hero_badge">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"/></svg>
-                    LiveKit HD Studio
+                    Live Class Studio
                 </div>
                 <h2>Welcome, <?php echo html_escape($teacher_name); ?></h2>
                 <p>Complete the 3 quick steps below to launch your live class with HD video, chat, polls &amp; student controls.</p>
