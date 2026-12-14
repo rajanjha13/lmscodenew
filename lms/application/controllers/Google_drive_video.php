@@ -222,13 +222,9 @@ class Google_drive_video extends CI_Controller
         }
         $matKeyRow = null;
         if ($isEncMat) {
-            if ($this->resolveStaffAdminId() <= 0) {
-                $this->sendStreamError(403, 'Encrypted study material can only be viewed inside the NEX Edu Android or Laptop App.');
-                return;
-            }
             $matKeyRow = $this->gdrive->getMaterialEncryptionKey($payload['m'], (int) $payload['i']);
             if (empty($matKeyRow['enc_key']) || empty($matKeyRow['enc_iv'])) {
-                $this->sendStreamError(500, 'Decryption keys missing for material preview.');
+                $this->sendStreamError(500, 'Decryption keys missing for material.');
                 return;
             }
         }
