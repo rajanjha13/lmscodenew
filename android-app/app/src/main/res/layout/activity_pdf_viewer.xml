@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_screen">
+
+    <!-- PDF Content Container -->
+    <FrameLayout
+        android:id="@+id/pdfContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@+id/headerBar"
+        android:background="@color/bg_screen">
+
+        <!-- PDF Renderer View -->
+        <com.rajat.pdfviewer.PdfRendererView
+            android:id="@+id/pdfRendererView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg_screen"
+            android:visibility="gone" />
+
+        <!-- Progress Bar -->
+        <ProgressBar
+            android:id="@+id/progressBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminateTint="#001f3f"
+            android:visibility="visible" />
+
+        <!-- Error Message -->
+        <LinearLayout
+            android:id="@+id/layoutError"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="32dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:alpha="0.3"
+                android:contentDescription="Error"
+                android:src="@drawable/ic_error"
+                app:tint="#999999" />
+
+            <TextView
+                android:id="@+id/tvError"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:text="Failed to load PDF"
+                android:textColor="@color/text_secondary"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- Balanced Watermark System - Screenshot Protected -->
+        <RelativeLayout
+            android:id="@+id/watermarkOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent"
+            android:clickable="false"
+            android:focusable="false"
+            android:focusableInTouchMode="false"
+            android:importantForAccessibility="no"
+            android:visibility="gone">
+
+            <!-- Center Large Watermark -->
+            <TextView
+                android:id="@+id/tvWatermarkCenter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:alpha="0.06"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:rotation="-45"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="42sp"
+                android:textStyle="bold" />
+
+            <!-- Top Center Diagonal -->
+            <TextView
+                android:id="@+id/tvWatermarkTop"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerHorizontal="true"
+                android:layout_marginTop="80dp"
+                android:alpha="0.05"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:rotation="-45"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <!-- Bottom Center Diagonal -->
+            <TextView
+                android:id="@+id/tvWatermarkBottom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentBottom="true"
+                android:layout_centerHorizontal="true"
+                android:layout_marginBottom="80dp"
+                android:alpha="0.05"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:rotation="-45"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <!-- Left Side Diagonal -->
+            <TextView
+                android:id="@+id/tvWatermarkLeft"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_marginStart="40dp"
+                android:alpha="0.05"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:rotation="-45"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <!-- Right Side Diagonal -->
+            <TextView
+                android:id="@+id/tvWatermarkRight"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="40dp"
+                android:alpha="0.05"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:rotation="-45"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <!-- Corner Watermarks - Small but visible in screenshots -->
+
+            <!-- Top-Left Corner -->
+            <TextView
+                android:id="@+id/tvWatermarkTopLeft"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_alignParentTop="true"
+                android:layout_margin="16dp"
+                android:alpha="0.12"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <!-- Top-Right Corner -->
+            <TextView
+                android:id="@+id/tvWatermarkTopRight"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentTop="true"
+                android:layout_alignParentEnd="true"
+                android:layout_margin="16dp"
+                android:alpha="0.12"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <!-- Bottom-Left Corner -->
+            <TextView
+                android:id="@+id/tvWatermarkBottomLeft"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_alignParentBottom="true"
+                android:layout_margin="16dp"
+                android:alpha="0.12"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <!-- Bottom-Right Corner -->
+            <TextView
+                android:id="@+id/tvWatermarkBottomRight"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_alignParentBottom="true"
+                android:layout_margin="16dp"
+                android:alpha="0.12"
+                android:clickable="false"
+                android:focusable="false"
+                android:importantForAccessibility="no"
+                android:text="CMAG1224"
+                android:textColor="@color/text_primary"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+        </RelativeLayout>
+
+    </FrameLayout>
+
+    <!-- Top Header Bar -->
+    <LinearLayout
+        android:id="@+id/headerBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:background="@color/bg_screen"
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="12dp">
+
+        <ImageView
+            android:id="@+id/imgBack"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Back"
+            android:padding="4dp"
+            android:src="@drawable/ic_back"
+            app:tint="@color/text_primary" />
+
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="PDF Document"
+            android:textColor="@color/text_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</RelativeLayout>

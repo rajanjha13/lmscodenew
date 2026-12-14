@@ -1,0 +1,50 @@
+services:
+  lms:
+    build:
+      context: ./lms
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - mysql
+      - redis
+    environment:
+      DB_HOST: mysql
+      DB_NAME: ${DB_NAME:-lms_db}
+      DB_USER: ${DB_USER:-lms_user}
+      DB_PASS: ${DB_PASS:-change_this_strong_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-change_this_redis_password}
+      LIVEKIT_WS_URL: ${LIVEKIT_WS_URL:-wss://live.classbackupapp.in}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      TWILIO_SID: ${TWILIO_SID:-}
+      TWILIO_TOKEN: ${TWILIO_TOKEN:-}
+    volumes:
+      - lms_uploads:/app/uploads
+    expose:
+      - "80"
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-lms_db}
+      MYSQL_USER: ${DB_USER:-lms_user}
+      MYSQL_PASSWORD: ${DB_PASS:-change_this_strong_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_this_root_password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --requirepass ${REDIS_PASSWORD:-change_this_redis_password}
+    volumes:
+      - redis_data:/data
+
+volumes:
+  lms_uploads:
+  mysql_data:
+  redis_data:

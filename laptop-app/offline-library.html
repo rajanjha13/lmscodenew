@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Offline Mode — Student App</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f1f5f9; color: #0f172a; user-select: none; }
+  .topbar { background: #0f172a; color: #fff; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .topbar h1 { margin: 0; font-size: 18px; }
+  .topbar p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
+  .btn-online { background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .container { max-width: 1080px; margin: 20px auto; padding: 0 20px; }
+  .lease-banner { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lease-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .lease-bad { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .filters select { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: 13px; min-width: 210px; }
+  .player-box { display: none; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 18px; box-shadow: 0 12px 28px rgba(0,0,0,0.22); }
+  .player-head { background: #1e293b; color: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
+  video { width: 100%; max-height: 460px; display: block; }
+  .group-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .group-title { font-size: 14px; font-weight: 800; color: #1e3a8a; margin-bottom: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; }
+  .lec-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; }
+  .lec-row:last-child { margin-bottom: 0; }
+  .lec-name { font-weight: 700; font-size: 14px; color: #0f172a; }
+  .lec-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .btn-play { background: #059669; color: #fff; border: none; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .btn-play:disabled { background: #94a3b8; cursor: not-allowed; }
+  .btn-del { background: #dc2626; color: #fff; border: none; border-radius: 6px; padding: 7px 10px; font-weight: 700; font-size: 12px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1 id="offlineAppHeading">Offline Mode</h1>
+      <p>Only encrypted downloaded lectures are playable offline. Non-downloaded lectures require internet.</p>
+    </div>
+    <button class="btn-online" id="btnReconnect">Reconnect to Server</button>
+  </div>
+  <div class="container">
+    <div id="leaseBanner" class="lease-banner lease-ok">Checking offline verification status...</div>
+    <div id="playerBox" class="player-box">
+      <div class="player-head">
+        <span id="playerTitle">Playing Offline</span>
+        <button id="btnClosePlayer" style="background:transparent;border:none;color:#fff;font-size:18px;cursor:pointer;">&times;</button>
+      </div>
+      <video id="offlineVideo" controls controlsList="nodownload" disablePictureInPicture disableRemotePlayback oncontextmenu="return false;"></video>
+    </div>
+    <div class="filters">
+      <select id="filterBatch"><option value="">All Batches</option></select>
+      <select id="filterSubject"><option value="">All Subjects</option></select>
+    </div>
+    <div id="listRoot"></div>
+  </div>
+<script>
+(function() {
+  let allItems = [];
+  let leaseInfo = { valid: false, remainingMs: 0, reason: '' };
+
+  function fmtRemaining(ms) {
+    const hrs = Math.floor(ms / 3600000);
+    const days = Math.floor(hrs / 24);
+    const remH = hrs % 24;
+    return days > 0 ? (days + 'd ' + remH + 'h') : (hrs + 'h');
+  }
+
+  function populateFilters() {
+    const bSel = document.getElementById('filterBatch');
+    const sSel = document.getElementById('filterSubject');
+    const curB = bSel.value, curS = sSel.value;
+    const batches = Array.from(new Set(allItems.map(x => x.batchName))).sort();
+    const subjects = Array.from(new Set(allItems.map(x => x.subjectName))).sort();
+    bSel.innerHTML = '<option value="">All Batches</option>' + batches.map(b => `<option>${b}</option>`).join('');
+    sSel.innerHTML = '<option value="">All Subjects</option>' + subjects.map(s => `<option>${s}</option>`).join('');
+    if (batches.includes(curB)) bSel.value = curB;
+    if (subjects.includes(curS)) sSel.value = curS;
+  }
+
+  function render() {
+    const banner = document.getElementById('leaseBanner');
+    if (leaseInfo.valid) {
+      banner.className = 'lease-banner lease-ok';
+      banner.textContent = 'Offline Access Active — Must connect to internet within ' + fmtRemaining(leaseInfo.remainingMs) + ' to keep playing.';
+    } else {
+      banner.className = 'lease-banner lease-bad';
+      banner.textContent = leaseInfo.reason || '3-day offline limit expired. Connect to internet to verify.';
+    }
+
+    const fb = document.getElementById('filterBatch').value;
+    const fs = document.getElementById('filterSubject').value;
+    const filtered = allItems.filter(x => (!fb || x.batchName === fb) && (!fs || x.subjectName === fs));
+    const root = document.getElementById('listRoot');
+    if (!filtered.length) {
+      root.innerHTML = '<div class="group-card">No downloaded lectures match this filter. Connect to the internet to stream or save lectures.</div>';
+      return;
+    }
+
+    const groups = {};
+    filtered.forEach(item => {
+      const key = item.batchName + '  ›  ' + item.subjectName;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(item);
+    });
+
+    root.innerHTML = '';
+    Object.keys(groups).forEach(gKey => {
+      const card = document.createElement('div');
+      card.className = 'group-card';
+      const title = document.createElement('div');
+      title.className = 'group-title';
+      title.textContent = gKey;
+      card.appendChild(title);
+
+      groups[gKey].forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'lec-row';
+        const mb = (Number(item.sizeBytes || 0) / (1024 * 1024)).toFixed(1);
+        const left = document.createElement('div');
+        const n = document.createElement('div');
+        n.className = 'lec-name';
+        n.textContent = item.title;
+        const m = document.createElement('div');
+        m.className = 'lec-meta';
+        m.textContent = item.chapterName + '  •  ' + mb + ' MB  •  AES-256 Encrypted';
+        left.appendChild(n);
+        left.appendChild(m);
+
+        const right = document.createElement('div');
+        right.style.cssText = 'display:flex;gap:8px;flex-shrink:0;';
+        const pBtn = document.createElement('button');
+        pBtn.className = 'btn-play';
+        pBtn.textContent = item.playAllowed ? 'Play Offline' : 'Locked';
+        pBtn.disabled = !item.playAllowed;
+        pBtn.onclick = () => {
+          document.getElementById('playerBox').style.display = 'block';
+          document.getElementById('playerTitle').textContent = item.batchName + ' › ' + item.subjectName + ' › ' + item.title;
+          const v = document.getElementById('offlineVideo');
+          v.src = 'nexedu-offline://lecture/' + encodeURIComponent(item.videoId);
+          v.play().catch(() => {});
+        };
+        const dBtn = document.createElement('button');
+        dBtn.className = 'btn-del';
+        dBtn.textContent = 'Delete';
+        dBtn.onclick = async () => {
+          await window.nexeduDesktop.deleteOffline(item.videoId);
+          await load();
+        };
+        right.appendChild(pBtn);
+        right.appendChild(dBtn);
+        row.appendChild(left);
+        row.appendChild(right);
+        card.appendChild(row);
+      });
+      root.appendChild(card);
+    });
+  }
+
+  async function load() {
+    leaseInfo = await window.nexeduDesktop.getLeaseStatus();
+    allItems = await window.nexeduDesktop.listOffline();
+    populateFilters();
+    render();
+  }
+
+  document.getElementById('filterBatch').onchange = render;
+  document.getElementById('filterSubject').onchange = render;
+  document.getElementById('btnClosePlayer').onclick = () => {
+    const v = document.getElementById('offlineVideo');
+    v.pause(); v.removeAttribute('src'); v.load();
+    document.getElementById('playerBox').style.display = 'none';
+  };
+  document.getElementById('btnReconnect').onclick = () => window.nexeduDesktop.tryOnline();
+  load();
+})();
+</script>
+</body>
+</html>

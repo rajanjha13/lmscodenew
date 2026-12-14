@@ -1,0 +1,74 @@
+{
+  "name": "nexedu-student-test",
+  "version": "1.0.3",
+  "description": "NEX EDU Student (Test) - Secure Learning Desktop App",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64",
+    "build:msix": "electron-builder --win appx --x64",
+    "build:32": "electron-builder --win --ia32",
+    "pack": "electron-builder --dir"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^32.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "org.nexedu.student.test",
+    "productName": "NEX EDU Student Test",
+    "copyright": "Copyright © 2025 NEX EDU",
+    "files": [
+      "main.js",
+      "preload.js",
+      "config.js",
+      "offline-vault.js",
+      "app.html",
+      "app.js",
+      "offline-library.html",
+      "splash.html",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/win.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": false,
+      "sign": null
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": false,
+      "installerIcon": "assets/win.ico",
+      "uninstallerIcon": "assets/win.ico",
+      "installerHeaderIcon": "assets/win.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "NEX EDU Student Test",
+      "installerLanguages": ["en_US"],
+      "language": "1033"
+    },
+    "appx": {
+      "applicationId": "NEXEduStudent",
+      "artifactName": "${productName}-${version}.${ext}",
+      "identityName": "EasyConect.NEXEduClasses",
+      "publisher": "CN=AAA74E2D-13AC-4CA4-A288-95F67A8F0337",
+      "publisherDisplayName": "EasyConect",
+      "displayName": "NEX Edu Classes",
+      "backgroundColor": "#0a1628",
+      "languages": [
+        "en-IN",
+        "en-US"
+      ]
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}

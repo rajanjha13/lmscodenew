@@ -1,6 +1,12 @@
 node_modules/
 .next/
 dist/
+laptop-app/dist*/
+*.exe
+*.msix
+*.appx
+*.apk
+*.aab
 .env
 .env.*
 !.env.example

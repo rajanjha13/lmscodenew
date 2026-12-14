@@ -1,16 +1,12 @@
-# LMS Code New (Multi-Client Template)
+# LMS Code New (Full Multi-Client Platform)
 
-Contains the complete LMS + Storefront stack ready for Coolify deployment:
+Complete, production-ready LMS + Storefront + Mobile + Desktop stack:
 
-- `lms/` — CodeIgniter 3 LMS (LiveKit HD, 3-step Teacher Studio, Participants & Moderation, OPcache, Redis sessions/cache, auto `database/schema.sql` initialization)
-- `storefront-ecommerce/` — Next.js Ecommerce Storefront
+- `lms/` — CodeIgniter 3 LMS (LiveKit HD, 3-step Teacher Studio with searchable dropdowns, Participants & Server-Side Moderation, PHP OPcache, Redis sessions/cache, and automatic `database/schema.sql` table creation)
+- `storefront-ecommerce/` — Next.js Ecommerce Storefront (cart, checkout, courses, blog)
 - `storefront-non-ecommerce/` — Vite/React Non-Ecommerce Storefront
+- `android-app/` — Android Student App (Java/Gradle + LiveKit HD)
+- `laptop-app/` — Windows Electron Student App (`.exe` / `.msix`)
+- `docker-compose.coolify.yml` — 1-click Coolify stack (`lms` + `mysql` + `redis`)
 
-## Quick Coolify Deployment (New Client)
-1. Create **MySQL** and **Redis** resources in the client's Coolify project.
-2. Deploy `lms/` with Base Directory `/lms` and set Environment Variables:
-   - `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME` (tables auto-create on first boot from `lms/database/schema.sql`)
-   - `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`
-   - `LIVEKIT_WS_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`
-3. Attach a Persistent Volume for `/app/uploads` so uploaded media persists across rebuilds.
-4. Deploy either `storefront-ecommerce/` or `storefront-non-ecommerce/` depending on the client's plan.
+See **[DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md)** for complete, AI-friendly instructions for **Coolify**, **cPanel**, **Raw Ubuntu VPS**, **AWS/Cloud**, and **White-Label App Builds**.

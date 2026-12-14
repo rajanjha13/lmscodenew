@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="tvEmptyMessage" type="id" />
+    <item name="tvSubtitle" type="id" />
+    <item name="recyclerView" type="id" />
+    <item name="layoutEmpty" type="id" />
+    <item name="fullscreenContainer" type="id" />
+</resources>

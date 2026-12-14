@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">NexEDU</string>
+    <string name="versionname">versionName</string>
+    <string name="back" />
+
+    <string name="jitsi_leave_class_title">Leave class?</string>
+    <string name="jitsi_leave_class_message">You are leaving the class. Hang up and exit?</string>
+    <string name="jitsi_leave_confirm">Leave</string>
+    <string name="jitsi_stay_in_class">Stay</string>
+    <string name="jitsi_student_use_leave_button_title">Leave from the meeting</string>
+    <string name="jitsi_student_use_leave_button_message">Use the red Leave button inside the meeting to exit. The device back button does not leave the class.</string>
+    <string name="jitsi_ok">OK</string>
+    <string name="jitsi_class_ended_by_teacher">Class ended by teacher. Leaving the meeting.</string>
+
+    <!-- White-label Support & Social Links (edit here when rebranding) -->
+    <string name="support_whatsapp_phone">916290303823</string>
+    <string name="support_whatsapp_secondary_phone">918637230173</string>
+    <string name="social_youtube_url">https://www.youtube.com/@NEXEdu_Classes</string>
+    <string name="social_instagram_url">https://www.instagram.com/nexedu_classes/</string>
+    <string name="social_whatsapp_channel_url">https://whatsapp.com/channel/0029Vb8FQthC6Zvj82kFQH47</string>
+    <string name="social_telegram_url">https://t.me/nex_edu</string>
+</resources>

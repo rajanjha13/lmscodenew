@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "603267691984",
+    "project_id": "nexedu-classes",
+    "storage_bucket": "nexedu-classes.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:603267691984:android:43d20ef5aa287d7fc475d5",
+        "android_client_info": {
+          "package_name": "com.nexedu.classes"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUB3_TpVd0ZdXprz6xGoc11qmmDO3NxTs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
