@@ -404,8 +404,8 @@ class Front_ajax extends CI_Controller {
               }
             }else{
                 if(!empty($this->input->post('email',false)) && !empty($this->input->post('password',false))){			
-                    $email = trim($this->input->post('email',TRUE));
-                    $pass = trim($this->input->post('password',TRUE));		
+                    $email = strtolower(trim((string) $this->input->post('email',TRUE)));
+                    $pass = trim((string) $this->input->post('password',false));		
                     if(!filter_var($email, FILTER_VALIDATE_EMAIL)){
                         $stud_cond = array('enrollment_id'=>$email,'password'=>$pass);
                     }else{
@@ -571,10 +571,10 @@ class Front_ajax extends CI_Controller {
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             if(!empty($this->input->post('name',false)) && !empty($this->input->post('email',false)) && !empty($this->input->post('mobile',false)) && $this->input->post('password', false) !== null && $this->input->post('password', false) !== ''){    
                 $name_raw = trim($this->input->post('name', false));
-                $email    = trim($this->input->post('email', TRUE));
+                $email    = strtolower(trim((string) $this->input->post('email', TRUE)));
                 $mobile   = $this->input->post('mobile', false);
-                $pass_plain    = trim($this->input->post('password', TRUE));
-                $pass_confirm  = trim($this->input->post('password_confirm', TRUE));
+                $pass_plain    = trim((string) $this->input->post('password', false));
+                $pass_confirm  = trim((string) $this->input->post('password_confirm', false));
                 $admin_id = 1;
 
                 // --- Security: Validate name field to prevent email injection ---
@@ -610,7 +610,7 @@ class Front_ajax extends CI_Controller {
                     return;
                 }
                 
-                $prevRecd = $this->db_model->select_data('id','students',array('email'=>$email));
+                $prevRecd = $this->db->select('id')->from('students')->where('LOWER(TRIM(email))', $email)->limit(1)->get()->result_array();
                  $prevRecd_mobile = $this->db_model->select_data('id','students',array('contact_no'=>$mobile));   
                    
                 //  Google Recaptcha V2 Integration 
@@ -783,9 +783,9 @@ function change_student_status(){
     
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             if(!empty($this->input->post('email',false))){
-                $email = $this->input->post('email',TRUE);
-                $userDetails = $this->db_model->select_data('id,name','users use index (id)',array('email'=>$email),1);
-                $studentDetails = $this->db_model->select_data('id,name','students use index (id)',array('email'=>$email),1);
+                $email = strtolower(trim((string) $this->input->post('email',TRUE)));
+                $userDetails = $this->db->select('id,name,email')->from('users')->where('LOWER(TRIM(email))', $email)->limit(1)->get()->result_array();
+                $studentDetails = $this->db->select('id,name,email')->from('students')->where('LOWER(TRIM(email))', $email)->limit(1)->get()->result_array();
                 // echo $this->db->last_query();
                 // print_r($studentDetails);
                 if(!empty($userDetails)){
@@ -827,8 +827,7 @@ function change_student_status(){
                         $data = array( 
                             'password'=>nex_hash_password($pwd)
                         );
-                        $data = $this->security->xss_clean($data);
-                        $this->db_model->update_data('users',$data, array('email'=>$email));
+                        $this->db->where('id', (int)$userDetails[0]['id'])->update('users', $data);
     
                         $resp = array(
                             'status'=>'1',
@@ -884,8 +883,7 @@ function change_student_status(){
                         $password = array( 
                             'password'=>nex_hash_password($pwd)
                         );
-                         $data = $this->security->xss_clean($password);
-                        $this->db_model->update_data('students',$password, array('email'=>$email));
+                        $this->db->where('id', (int)$studentDetails[0]['id'])->update('students', $password);
     
                         $resp = array(
                             'status'=>'1',

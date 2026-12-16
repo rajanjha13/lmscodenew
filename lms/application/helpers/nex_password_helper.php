@@ -32,7 +32,18 @@ function nex_login_rows($ci, $fields, $table, $conditions, $limit = 1) {
     if (empty($conditions)) return array();
     $select = $fields === '*' ? '*' : $fields . ',password';
     if ($fields !== '*') $select .= ',id';
-    $rows = $ci->db_model->select_data($select, $table, $conditions, $limit);
+    if (isset($conditions['email'])) {
+        $emailNorm = strtolower(trim((string) $conditions['email']));
+        unset($conditions['email']);
+        $cleanTable = preg_replace('/\s+use\s+index\s*\([^)]*\)/i', '', $table);
+        $ci->db->select($select)->from($cleanTable)->where('LOWER(TRIM(email))', $emailNorm);
+        if (!empty($conditions)) {
+            $ci->db->where($conditions);
+        }
+        $rows = $ci->db->limit((int) $limit)->get()->result_array();
+    } else {
+        $rows = $ci->db_model->select_data($select, $table, $conditions, $limit);
+    }
     if (empty($rows) || !nex_password_matches($plain, $rows[0]['password'])) return array();
     nex_upgrade_password_after_login($ci, $table, $rows[0], $plain, $rows[0]['password']);
     unset($rows[0]['password']);

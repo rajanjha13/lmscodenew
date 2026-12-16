@@ -198,7 +198,7 @@ class Auth extends Api_v1_Controller
         $fields = 'id,name,contact_no,batch_id,admin_id,enrollment_id,image,email,status,login_status,password';
 
         if (filter_var($identifier, FILTER_VALIDATE_EMAIL)) {
-            $rows = $this->db_model->select_data($fields, 'students use index (id)', array('email' => $identifier), 1);
+            $rows = $this->db->select($fields)->from('students')->where('LOWER(TRIM(email))', strtolower($identifier))->limit(1)->get()->result_array();
         }
         if (empty($rows)) {
             $rows = $this->db_model->select_data($fields, 'students use index (id)', array('enrollment_id' => $identifier), 1);
