@@ -141,3 +141,15 @@ When an AI coding agent deploys this repository, verify in order:
 2. Confirm `php -m | grep -i redis` and `php -i | grep opcache.enable` return enabled inside the `lms` container.
 3. Confirm `/app/uploads` is mounted as a persistent volume (not ephemeral container storage).
 4. Confirm `https://<lms-domain>/teacher/live-class` renders the 3-step studio and launches LiveKit without console errors.
+
+---
+
+## 10. Upgrading an Existing Client LMS (Zero Data Loss)
+Use this exact sequence when upgrading an existing legacy/bind-mounted LMS (like NEX Edu or CMA Guru) to `rajanjha13/lmscodenew`:
+1. **Full Backup First:** Dump the existing MySQL database (`mysqldump ... | gzip > pre_upgrade.sql.gz`) and verify the file is non-empty.
+2. **Add Redis:** Create a **Redis** service in the client's Coolify project and note `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`.
+3. **Create Git-Connected Application:** Add an Application from `rajanjha13/lmscodenew` (`main`, Base Directory `/lms`, Build Pack `Dockerfile`).
+4. **Mount Existing Uploads:** Mount the client's existing `uploads/` folder to `/app/uploads` in Persistent Storage so all logos, PDFs, course images, and `.secrets` (Firebase / Google Drive) are preserved.
+5. **Set Env Vars:** Configure `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`, `REDIS_*`, and `LIVEKIT_*`.
+6. **Run Additive Schema Upgrade:** Pipe `lms/database/upgrade_schema.sql` into the existing MySQL database (100% additive `CREATE TABLE IF NOT EXISTS` / `ALTER TABLE` — zero `DROP`s).
+7. **Cut Over Domains & Stop Old Container:** Move the LMS domain(s) from the old service to the new GitHub-connected application, redeploy, stop the old duplicate LMS container, and verify `/login` returns `HTTP 200`.
