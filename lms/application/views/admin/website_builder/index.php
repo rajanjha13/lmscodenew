@@ -315,7 +315,7 @@
 								<div><h4 class="wb-panel-title"><i class="fas fa-signature text-primary"></i> Institute Identity &amp; Logos</h4><p class="wb-panel-sub">Displayed in navbar, browser tab, social previews, and SEO meta tags.</p></div>
 							</div>
 							<div class="wb-grid">
-								<?php foreach (array('brand_name','brand_tagline','brand_logo','brand_favicon','brand_og_image','color_brand','color_accent') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'brand_og_image'); ?>
+								<?php foreach (array('brand_name','brand_tagline','brand_logo','brand_favicon','brand_og_image','color_brand','color_accent','color_dark_bg') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'brand_og_image'); ?>
 							</div>
 						</div>
 						<div class="wb-panel" style="background:#ecfeff;border-color:#a5f3fc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">

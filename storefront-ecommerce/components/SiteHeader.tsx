@@ -13,7 +13,7 @@ export function SiteHeader({ settings }: Props) {
   return (
     <>
       {settings.home_copy?.badge ? (
-        <div className="bg-slate-950 text-white text-xs py-1.5 px-3">
+        <div className="text-white text-xs py-1.5 px-3" style={{ backgroundColor: 'var(--bg, #030712)' }}>
           <div className="container flex items-center justify-between gap-3">
             <span className="truncate font-medium">
               <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-2 align-middle" />

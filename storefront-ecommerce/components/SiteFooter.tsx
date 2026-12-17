@@ -59,7 +59,7 @@ export function SiteFooter({ settings }: Props) {
     footer?.copyright || `© ${year} ${settings.brand.name}. All rights reserved.`;
 
   return (
-    <footer className="site-footer mt-20 bg-[#0f172a] text-white">
+    <footer className="site-footer mt-20 text-white" style={{ backgroundColor: 'var(--bg, #0f172a)' }}>
       <div className="container grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-4 lg:py-20">
         <div>
           {settings.brand.logo_url ? (

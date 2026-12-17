@@ -882,7 +882,7 @@ if (!function_exists('wb_grouped_fields')) {
                 'storefront_mode', 'storefront_public_url', 'storefront_lms_portal_url',
                 'brand_name', 'brand_tagline',
                 'brand_logo', 'brand_favicon', 'brand_og_image',
-                'color_brand', 'color_accent',
+                'color_brand', 'color_accent', 'color_dark_bg',
             ),
             'Home & Sections' => array(
                 // E-Commerce hero & offers
