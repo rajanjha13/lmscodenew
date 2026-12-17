@@ -12,6 +12,16 @@ class FirebaseCredentialManager
     public function __construct()
     {
         $this->credentialsPath = trim((string) getenv('FIREBASE_SERVICE_ACCOUNT_PATH'));
+        if ($this->credentialsPath === '') {
+            $secretsDir = rtrim(FCPATH . 'uploads/.secrets', '/\\');
+            if (!is_dir($secretsDir)) {
+                @mkdir($secretsDir, 0755, true);
+            }
+            if (is_dir($secretsDir) && !file_exists($secretsDir . '/.htaccess')) {
+                @file_put_contents($secretsDir . '/.htaccess', "Deny from all\n");
+            }
+            $this->credentialsPath = $secretsDir . '/firebase-service-account.json';
+        }
     }
 
     public function status()
