@@ -5236,13 +5236,11 @@ $.magnificPopup.open({
         }
     });
 
-    // form data value clear			 
+    // form data value clear (only when closing a popup or clicking an open-popup button outside a modal, never on modal submit buttons)
     $(document).on('click', '.mfp-close,.edu_admin_btn', function() {
-        //$('#add_video_popup').find('form').trigger('reset');
-        //$('#add_video_popup [name="batch[]"]').next("span.select2-container").find('.select2-selection__choice').remove();
-        // $('#add_video_popup [name="batch[]"]').select2({placeholder: ltr_select_batch});
-        // $('#add_video_popup').find('[name="subject"]').val('').trigger('change');
-        // $('#add_video_popup').find('[name="topic"]').val('').trigger('change');
+        if ($(this).hasClass('edu_admin_btn') && $(this).closest('.edu_popup_container, form').length) {
+            return;
+        }
         $('textarea[name="description"]').val('');
         //$('input[name="url"]').val('');
         $('.videoIframeShow iframe').remove();
