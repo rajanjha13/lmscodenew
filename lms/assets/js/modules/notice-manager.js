@@ -10,6 +10,27 @@
         if (!$('#noticePage').length && !$('.edu_notice_manage').length && !$('#input_feilds_notice').length) { return; }
     //notice js
 
+    function validateForm($form) {
+        if (typeof window.validate_form === 'function') {
+            return window.validate_form($form);
+        }
+        var isValid = true;
+        $form.find('.require').each(function () {
+            var $el = $(this);
+            var val = $.trim($el.val() || '');
+            if (!val) {
+                isValid = false;
+                $el.addClass('error').css('border-color', '#ef4444');
+            } else {
+                $el.removeClass('error').css('border-color', '');
+            }
+        });
+        if (!isValid && typeof toastr !== 'undefined') {
+            toastr.error('Please fill all required fields.');
+        }
+        return isValid ? 'valid' : 'invalid';
+    }
+
     if ($('#noticePage').length)
         $('span.notice_count').remove();
 
@@ -18,7 +39,7 @@
         var url_data = $('.tabTableCls').find('.active').prop('href') || '#common';
         var arr = url_data.split('#');
 
-        var validchk = validate_form($(this).closest('form'));
+        var validchk = validateForm($(this).closest('form'));
         if (validchk == 'valid') {
             var formdata = new FormData($(this).closest('form')[0]);
 
@@ -80,7 +101,7 @@
     });
 
     $(document).on('click', '.addPrsnlNotice', function() {
-        var validchk = validate_form($(this).closest('form'));
+        var validchk = validateForm($(this).closest('form'));
         if (validchk == 'valid') {
             var formdata = new FormData($(this).closest('form')[0]);
             $('.edu_preloader').css('background-color', 'rgba(255,255,255,0.80)').css('display', 'block');
