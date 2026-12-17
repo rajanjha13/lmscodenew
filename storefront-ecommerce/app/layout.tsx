@@ -34,11 +34,8 @@ export async function generateMetadata(): Promise<Metadata> {
     keywords: kw,
     icons: isGoogleSafeFav
       ? {
-          icon: [
-            { url: '/favicon.ico', sizes: 'any' },
-            { url: rawFav },
-          ],
-          shortcut: ['/favicon.ico'],
+          icon: [{ url: rawFav }],
+          shortcut: [rawFav],
           apple: [{ url: rawFav }],
         }
       : {
