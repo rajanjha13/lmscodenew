@@ -23,7 +23,17 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 | a PHP script and you can easily do that on your own.
 |
 */
-$config['base_url'] = 'https://test.nexedu.org/';
+$envBaseUrl = trim((string)(getenv('APP_BASE_URL') ?: ''));
+if ($envBaseUrl !== '') {
+	$config['base_url'] = rtrim($envBaseUrl, '/') . '/';
+} elseif (!empty($_SERVER['HTTP_HOST'])) {
+	$proto = (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']))
+		? strtolower(trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_PROTO'])[0]))
+		: ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http');
+	$config['base_url'] = $proto . '://' . $_SERVER['HTTP_HOST'] . '/';
+} else {
+	$config['base_url'] = 'http://localhost/';
+}
 
 /*
 |--------------------------------------------------------------------------
