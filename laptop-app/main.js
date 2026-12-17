@@ -39,6 +39,10 @@ protocol.registerSchemesAsPrivileged([
     },
 ]);
 
+// Disable GPU hardware video overlays so Windows setContentProtection never blanks YouTube/video to black
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('disable-gpu-compositing');
+
 // Persist session cookies across app restarts so students stay logged in.
 app.commandLine.appendSwitch('persist-session-cookies');
 

@@ -1483,27 +1483,27 @@
         const winOrigin = (window.location && window.location.protocol && window.location.protocol.startsWith('http'))
             ? `&origin=${encodeURIComponent(window.location.origin)}`
             : '';
-        const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(extractYoutubeId(rawUrl))}?autoplay=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&vq=hd1080&enablejsapi=1${winOrigin}`;
+        const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(extractYoutubeId(rawUrl))}?autoplay=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1${winOrigin}`;
         slot.innerHTML = `
             <iframe id="ytLockedFrame" class="yt-locked-frame" src="${embedUrl}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
             <div class="yt-controls-bar" id="ytBar">
                 <button type="button" id="ytPlayBtn">Pause</button>
                 <button type="button" id="ytBackBtn">-10s</button>
                 <button type="button" id="ytFwdBtn">+10s</button>
-                <input type="range" id="ytSeek" class="yt-seek" min="0" max="100" value="0" />
+                <input type="range" id="ytSeek" class="yt-seek" min="0" max="1000" value="0" />
                 <span id="ytTime" class="yt-time">0:00 / 0:00</span>
                 <button type="button" id="ytSpdBtn">1x</button>
                 <button type="button" id="ytMuteBtn">Mute</button>
                 <button type="button" id="ytFsBtn">Fullscreen</button>
             </div>`;
         const iframe = document.getElementById('ytLockedFrame');
-        let ytCur = 0, ytDur = 0, ytPlaying = true, ytMuted = false, ytSpdIdx = 0, ytQualityForced = false;
+        let ytCur = 0, ytDur = 0, ytPlaying = true, ytMuted = false, ytSpdIdx = 0, ytQualityForced = false, ytSeeking = false;
         const spds = [1, 1.25, 1.5, 2, 0.75];
 
         const pushHighestQuality = (levels) => {
-            const best = (Array.isArray(levels) && levels.length) ? levels[0] : 'hd1080';
-            ytCmd(iframe, 'setPlaybackQualityRange', [best, best]);
-            ytCmd(iframe, 'setPlaybackQuality', [best]);
+            // Soft quality hint only — never lock setPlaybackQualityRange or 2h seeks will stall
+            const preferred = (Array.isArray(levels) && levels.includes('hd720')) ? 'hd720' : ((Array.isArray(levels) && levels.length) ? levels[0] : 'hd720');
+            ytCmd(iframe, 'setPlaybackQuality', [preferred]);
         };
 
         let ytHandshakeDone = false;
@@ -1542,8 +1542,8 @@
                     }
                     const seek = document.getElementById('ytSeek');
                     const tm = document.getElementById('ytTime');
-                    if (seek && ytDur > 0) seek.value = String(Math.round((ytCur / ytDur) * 100));
-                    if (tm) tm.textContent = fmtSec(ytCur) + ' / ' + fmtSec(ytDur);
+                    if (seek && ytDur > 0 && !ytSeeking) seek.value = String(Math.round((ytCur / ytDur) * 1000));
+                    if (tm && !ytSeeking) tm.textContent = fmtSec(ytCur) + ' / ' + fmtSec(ytDur);
                 }
             } catch (_) {}
         };
@@ -1570,8 +1570,17 @@
             ytCmd(iframe, 'seekTo', [ytCur, true]);
         };
         document.getElementById('ytSeek').oninput = (e) => {
+            ytSeeking = true;
             if (ytDur > 0) {
-                ytCur = (Number(e.target.value) / 100) * ytDur;
+                const preview = (Number(e.target.value) / 1000) * ytDur;
+                const tm = document.getElementById('ytTime');
+                if (tm) tm.textContent = fmtSec(preview) + ' / ' + fmtSec(ytDur);
+            }
+        };
+        document.getElementById('ytSeek').onchange = (e) => {
+            ytSeeking = false;
+            if (ytDur > 0) {
+                ytCur = (Number(e.target.value) / 1000) * ytDur;
                 ytCmd(iframe, 'seekTo', [ytCur, true]);
             }
         };
@@ -2509,16 +2518,49 @@
     };
     document.getElementById('btnSkipBack').onclick = () => {
         if (state.plyr) state.plyr.currentTime = Math.max(0, state.plyr.currentTime - 10);
+        else document.getElementById('ytBackBtn')?.click();
     };
     document.getElementById('btnSkipFwd').onclick = () => {
         if (state.plyr) state.plyr.currentTime = state.plyr.currentTime + 10;
+        else document.getElementById('ytFwdBtn')?.click();
     };
     document.getElementById('btnSpeed').onclick = () => {
         state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
         const spd = state.speeds[state.speedIdx];
         if (state.plyr) state.plyr.speed = spd;
+        else document.getElementById('ytSpdBtn')?.click();
         document.getElementById('btnSpeed').textContent = spd + 'x';
     };
+
+    // Keyboard controls for video player (Space/K = Play/Pause, Left/J = -10s, Right/L = +10s, M = Mute, F = Fullscreen)
+    document.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('playerModal');
+        if (!modal || !modal.classList.contains('open') || state.isLiveClassOpen) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' && e.target.type !== 'range') return;
+        if (tag === 'textarea' || tag === 'select') return;
+
+        const key = (e.key || '').toLowerCase();
+        if (key === ' ' || key === 'k') {
+            e.preventDefault();
+            if (state.plyr) state.plyr.togglePlay();
+            else document.getElementById('ytPlayBtn')?.click();
+        } else if (key === 'arrowleft' || key === 'j') {
+            e.preventDefault();
+            document.getElementById('btnSkipBack')?.click();
+        } else if (key === 'arrowright' || key === 'l') {
+            e.preventDefault();
+            document.getElementById('btnSkipFwd')?.click();
+        } else if (key === 'm') {
+            e.preventDefault();
+            if (state.plyr) state.plyr.muted = !state.plyr.muted;
+            else document.getElementById('ytMuteBtn')?.click();
+        } else if (key === 'f') {
+            e.preventDefault();
+            if (state.plyr && state.plyr.fullscreen) state.plyr.fullscreen.toggle();
+            else document.getElementById('ytFsBtn')?.click();
+        }
+    });
 
     document.querySelectorAll('.pdf-tab').forEach((tab) => {
         tab.onclick = async () => {
