@@ -4223,8 +4223,12 @@ function add_notice(){
                 }
                 $data_arr['date'] = date('Y-m-d');
                 $data_arr['status'] = 1;
+                $data_arr['student_id'] = isset($data_arr['student_id']) ? (int)$data_arr['student_id'] : 0;
+                $data_arr['teacher_id'] = isset($data_arr['teacher_id']) ? (int)$data_arr['teacher_id'] : 0;
+                $data_arr['added_by'] = isset($data_arr['added_by']) && $data_arr['added_by'] !== '' ? $data_arr['added_by'] : 'Admin';
+                $data_arr['read_status'] = isset($data_arr['read_status']) ? (int)$data_arr['read_status'] : 0;
                 $data_arr['added_at'] = date('Y-m-d H:i:s');
-                $data_arr['admin_id'] = $this->session->userdata('uid');
+                $data_arr['admin_id'] = (int)$this->session->userdata('uid');
                 $data_arr = $this->security->xss_clean($data_arr);
                 
                 $ins = $this->db_model->insert_data('notices',$data_arr);
@@ -4244,13 +4248,13 @@ function add_notice(){
                             $notifUrl = ($link_url !== '') ? $link_url : 'student/notice';
                             foreach($students as $student){
                                 $notifRows[] = array(
-                                    'batch_id' => isset($student['batch_id']) ? $student['batch_id'] : '',
-                                    'student_id' => isset($student['id']) ? $student['id'] : 0,
+                                    'batch_id' => (isset($student['batch_id']) && $student['batch_id'] !== '') ? (int)$student['batch_id'] : 0,
+                                    'student_id' => isset($student['id']) ? (int)$student['id'] : 0,
                                     'notification_type' => 'Notice',
-                                    'msg' => $notifMsg,
-                                    'url' => $notifUrl,
+                                    'msg' => function_exists('mb_substr') ? mb_substr($notifMsg, 0, 250) : substr($notifMsg, 0, 250),
+                                    'url' => function_exists('mb_substr') ? mb_substr($notifUrl, 0, 255) : substr($notifUrl, 0, 255),
                                     'time' => $nowStr,
-                                    'seen_by' => ''
+                                    'seen_by' => null
                                 );
                             }
                             foreach(array_chunk($notifRows, 500) as $chunk){
