@@ -7,7 +7,7 @@
     'use strict';
     if (!$) { return; }
     $(function () {
-        if (!$('#noticePage').length) { return; }
+        if (!$('#noticePage').length && !$('.edu_notice_manage').length && !$('#input_feilds_notice').length) { return; }
     //notice js
 
     if ($('#noticePage').length)
@@ -31,26 +31,33 @@
                 data: formdata,
                 processData: false,
                 contentType: false,
-                success: function(resp) {
-                    var resp = $.parseJSON(resp);
-                    if (resp['status'] == '1') {
+                success: function(rawResp) {
+                    var resp = {};
+                    try {
+                        resp = (typeof rawResp === 'string') ? $.parseJSON(rawResp) : rawResp;
+                    } catch (e) {
+                        resp = {};
+                    }
+                    if (resp && resp['status'] == '1') {
                         toastr.success(resp['msg']);
                         $('#input_feilds_notice').find('form').trigger('reset');
-                        /*targetTableUrl = $('.server_datatable').attr('data-url');
-                        dataTableObj.ajax.url(base_url+targetTableUrl).load();*/
-                        if (arr[1] == "common") {
-                            dataTableObj.ajax.url(base_url + "ajaxcall/notice_table/common").load();
-                        }
-                        if (arr[1] == "student") {
-                            dataTableObj.ajax.url(base_url + "ajaxcall/notice_table/student").load();
-                        }
-                        if (arr[1] == "teacher") {
-                            dataTableObj.ajax.url(base_url + "ajaxcall/notice_table/teacher").load();
+                        if (typeof dataTableObj !== 'undefined' && dataTableObj && dataTableObj.ajax) {
+                            if (arr[1] == "common") {
+                                dataTableObj.ajax.url(base_url + "ajaxcall/notice_table/common").load();
+                            } else if (arr[1] == "student") {
+                                dataTableObj.ajax.url(base_url + "ajaxcall/notice_table/student").load();
+                            } else if (arr[1] == "teacher") {
+                                dataTableObj.ajax.url(base_url + "ajaxcall/notice_table/teacher").load();
+                            } else {
+                                dataTableObj.ajax.reload(null, false);
+                            }
                         }
 
-                        $("." + notice_for).trigger("click");
-                        $(".tabTableCls").find(".nav-link").removeClass('active show');
-                        $("." + notice_for).find(".nav-link").addClass('active show');
+                        if (notice_for) {
+                            $("." + notice_for).trigger("click");
+                            $(".tabTableCls").find(".nav-link").removeClass('active show');
+                            $("." + notice_for).find(".nav-link").addClass('active show');
+                        }
 
                         var no_data = $('.eac_page_re').html();
                         if (no_data != undefined) {
@@ -58,11 +65,10 @@
                                 window.location.reload(true);
                             }, 500);
                         }
-
+                        $('#input_feilds_notice').find('.mfp-close').trigger('click');
                     } else {
-                        toastr.error(ltr_something_msg);
+                        toastr.error((resp && resp['msg']) ? resp['msg'] : ltr_something_msg);
                     }
-                    $('#input_feilds_notice').find('.mfp-close').trigger('click');
                     $('.edu_preloader').fadeOut();
                 },
                 error: function(resp) {
