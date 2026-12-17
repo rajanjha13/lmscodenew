@@ -1480,8 +1480,10 @@
             return;
         }
 
-        const originParam = encodeURIComponent((state.config && state.config.baseUrl) || 'https://app.nexedu.org');
-        const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(extractYoutubeId(rawUrl))}?autoplay=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&vq=hd1080&enablejsapi=1&origin=${originParam}`;
+        const winOrigin = (window.location && window.location.protocol && window.location.protocol.startsWith('http'))
+            ? `&origin=${encodeURIComponent(window.location.origin)}`
+            : '';
+        const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(extractYoutubeId(rawUrl))}?autoplay=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&vq=hd1080&enablejsapi=1${winOrigin}`;
         slot.innerHTML = `
             <iframe id="ytLockedFrame" class="yt-locked-frame" src="${embedUrl}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
             <div class="yt-controls-bar" id="ytBar">
@@ -1504,12 +1506,26 @@
             ytCmd(iframe, 'setPlaybackQuality', [best]);
         };
 
+        let ytHandshakeDone = false;
+        const sendYtListening = () => {
+            if (!document.getElementById('ytLockedFrame')) {
+                if (state.ytTimer) { clearInterval(state.ytTimer); state.ytTimer = null; }
+                return;
+            }
+            try {
+                iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
+                if (!ytHandshakeDone) {
+                    iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
+                }
+            } catch (_) {}
+        };
         const onYtMsg = (ev) => {
             if (!document.getElementById('ytLockedFrame')) { window.removeEventListener('message', onYtMsg); return; }
             if (typeof ev.data !== 'string') return;
             try {
                 const msg = JSON.parse(ev.data);
                 if (msg.event === 'infoDelivery' && msg.info) {
+                    ytHandshakeDone = true;
                     if (Array.isArray(msg.info.availableQualityLevels) && msg.info.availableQualityLevels.length && !ytQualityForced) {
                         ytQualityForced = true;
                         pushHighestQuality(msg.info.availableQualityLevels);
@@ -1533,11 +1549,12 @@
         };
         window.addEventListener('message', onYtMsg);
         iframe.addEventListener('load', () => {
-            try {
-                iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*');
-                pushHighestQuality(null);
-            } catch (_) {}
+            sendYtListening();
+            pushHighestQuality(null);
         });
+        state.ytTimer = setInterval(() => {
+            if (!ytHandshakeDone) sendYtListening();
+        }, 500);
 
         document.getElementById('ytPlayBtn').onclick = () => {
             ytCmd(iframe, ytPlaying ? 'pauseVideo' : 'playVideo');
