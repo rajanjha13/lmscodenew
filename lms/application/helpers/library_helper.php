@@ -77,9 +77,24 @@ if (!function_exists('library_ensure_schema')) {
                 KEY `status` (`status`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
-        // Seed the captured B.Com tree once.
-        if (library_count_rows($CI, 'library_courses') === 0) {
+        // Seed the captured B.Com tree once ever (never re-seed after admin deletes all courses).
+        $already_seeded = false;
+        if ($db->table_exists('general_settings')) {
+            $seed_row = $db->select('velue_text')->from('general_settings')->where('key_text', 'library_bcom_seeded')->limit(1)->get()->row_array();
+            $already_seeded = !empty($seed_row) && (string) $seed_row['velue_text'] === '1';
+        }
+        $course_count = library_count_rows($CI, 'library_courses');
+        if ($course_count === 0 && !$already_seeded) {
             library_seed_bcom($CI);
+            $course_count = library_count_rows($CI, 'library_courses');
+        }
+        if (!$already_seeded && $course_count > 0 && $db->table_exists('general_settings')) {
+            $exists_row = $db->select('id')->from('general_settings')->where('key_text', 'library_bcom_seeded')->limit(1)->get()->row_array();
+            if (!empty($exists_row)) {
+                $db->where('key_text', 'library_bcom_seeded')->update('general_settings', array('velue_text' => '1'));
+            } else {
+                $db->insert('general_settings', array('key_text' => 'library_bcom_seeded', 'velue_text' => '1'));
+            }
         }
     }
 }
