@@ -846,6 +846,36 @@ if (!function_exists('wb_field_groups')) {
             'feature_show_blog'    => array('group'=>'Toggles','label'=>'Show Blog menu',     'type'=>'switch',   'default'=>'1'),
             'feature_show_books'   => array('group'=>'Toggles','label'=>'Show Free Books',    'type'=>'switch',   'default'=>'1'),
             'feature_show_app_cta' => array('group'=>'Toggles','label'=>'Show App download CTA','type'=>'switch', 'default'=>'1'),
+
+            // ── DEDICATED PAGES (About Us, Contact, Privacy, Terms, Refund) ──
+            'page_about_badge'           => array('group'=>'Pages','label'=>'About page badge',           'type'=>'text',     'default'=>'About us'),
+            'page_about_heading'         => array('group'=>'Pages','label'=>'About page main heading',    'type'=>'text',     'default'=>'', 'help'=>'Leave blank to use your brand name. Separate from Home page About Us.'),
+            'page_about_subheading'      => array('group'=>'Pages','label'=>'About page intro subtitle',  'type'=>'textarea', 'default'=>'', 'help'=>'Shown under the About page heading. Leave blank to use your brand tagline.'),
+            'page_about_story_heading'   => array('group'=>'Pages','label'=>'Story section heading',      'type'=>'text',     'default'=>'Our story'),
+            'page_about_content'         => array('group'=>'Pages','label'=>'About page full content',    'type'=>'textarea', 'default'=>'', 'help'=>'Full About Us page story (plain text or HTML). Independent from the Home page About Us section.'),
+            'page_about_image'           => array('group'=>'Pages','label'=>'About page image (optional)','type'=>'image',    'default'=>'', 'help'=>'Optional hero image for the About Us page.'),
+            'page_about_mission_title'   => array('group'=>'Pages','label'=>'Mission heading',            'type'=>'text',     'default'=>'Our Mission'),
+            'page_about_mission_content' => array('group'=>'Pages','label'=>'Mission content',            'type'=>'textarea', 'default'=>''),
+            'page_about_vision_title'    => array('group'=>'Pages','label'=>'Vision heading',             'type'=>'text',     'default'=>'Our Vision'),
+            'page_about_vision_content'  => array('group'=>'Pages','label'=>'Vision content',             'type'=>'textarea', 'default'=>''),
+
+            'page_contact_badge'         => array('group'=>'Pages','label'=>'Contact page badge',         'type'=>'text',     'default'=>'Talk to us'),
+            'page_contact_heading'       => array('group'=>'Pages','label'=>'Contact page heading',       'type'=>'text',     'default'=>"We're here to help"),
+            'page_contact_subheading'    => array('group'=>'Pages','label'=>'Contact page subtitle',      'type'=>'textarea', 'default'=>'Have a question about a course, a bulk order or your existing account? Pick whichever channel works for you — our team replies during business hours.'),
+            'page_contact_hours'         => array('group'=>'Pages','label'=>'Office / support hours',     'type'=>'text',     'default'=>'Mon–Sat · 10am – 7pm IST'),
+            'page_contact_visit_heading' => array('group'=>'Pages','label'=>'Address section heading',    'type'=>'text',     'default'=>'Visit us'),
+
+            'page_privacy_title'         => array('group'=>'Pages','label'=>'Privacy Policy title',       'type'=>'text',     'default'=>'Privacy Policy'),
+            'page_privacy_updated'       => array('group'=>'Pages','label'=>'Last updated label',         'type'=>'text',     'default'=>'2026-05-09'),
+            'page_privacy_content'       => array('group'=>'Pages','label'=>'Privacy Policy content',     'type'=>'textarea', 'default'=>'', 'help'=>'Supports plain text or HTML (<h2>, <p>, <ul><li>). Leave blank to show the default policy.'),
+
+            'page_terms_title'           => array('group'=>'Pages','label'=>'Terms & Conditions title',   'type'=>'text',     'default'=>'Terms & Conditions'),
+            'page_terms_updated'         => array('group'=>'Pages','label'=>'Last updated label',         'type'=>'text',     'default'=>'2026-05-09'),
+            'page_terms_content'         => array('group'=>'Pages','label'=>'Terms & Conditions content', 'type'=>'textarea', 'default'=>'', 'help'=>'Supports plain text or HTML (<h2>, <p>, <ul><li>). Leave blank to show the default terms.'),
+
+            'page_refund_title'          => array('group'=>'Pages','label'=>'Refund Policy title',        'type'=>'text',     'default'=>'Refund & Cancellation Policy'),
+            'page_refund_updated'        => array('group'=>'Pages','label'=>'Last updated label',         'type'=>'text',     'default'=>'2026-05-09'),
+            'page_refund_content'        => array('group'=>'Pages','label'=>'Refund Policy content',      'type'=>'textarea', 'default'=>'', 'help'=>'Supports plain text or HTML (<h2>, <p>, <ul><li>). Leave blank to show the default policy.'),
         );
     }
 }
@@ -927,6 +957,17 @@ if (!function_exists('wb_grouped_fields')) {
                 'social_whatsapp_chan_enabled', 'social_whatsapp_chan',
                 'social_playstore', 'social_appstore', 'social_laptop_app',
                 'footer_about', 'footer_copyright',
+            ),
+            'Pages' => array(
+                'page_about_badge', 'page_about_heading', 'page_about_subheading',
+                'page_about_story_heading', 'page_about_content', 'page_about_image',
+                'page_about_mission_title', 'page_about_mission_content',
+                'page_about_vision_title', 'page_about_vision_content',
+                'page_contact_badge', 'page_contact_heading', 'page_contact_subheading',
+                'page_contact_hours', 'page_contact_visit_heading',
+                'page_privacy_title', 'page_privacy_updated', 'page_privacy_content',
+                'page_terms_title', 'page_terms_updated', 'page_terms_content',
+                'page_refund_title', 'page_refund_updated', 'page_refund_content',
             ),
             'SEO & Tracking' => array(
                 'feature_show_blog', 'feature_show_books', 'feature_show_app_cta',

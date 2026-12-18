@@ -1,21 +1,23 @@
 import ContactForm from '../components/ContactForm';
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
 
-const Contact = ({ contact }) => {
+const Contact = ({ contact, pages }) => {
   const address = contact?.address || '';
   const phone = contact?.phone || '';
   const whatsapp = contact?.whatsapp || '';
   const email = contact?.email || '';
-  const hours = contact?.hours || '';
+  const hours = pages?.contact?.hours || contact?.hours || '';
   const mapEmbedUrl = contact?.map_url || '';
+  const heading = pages?.contact?.heading || 'Contact Us';
+  const subheading = pages?.contact?.subheading || 'Have questions or need guidance? Reach out to our admissions & counseling team.';
 
   return (
     <div>
       {/* Page Heading */}
       <div className="container mx-auto px-4 py-6 md:py-10">
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-800 text-center">Contact Us</h1>
-        <p className="text-gray-600 text-center mt-2 max-w-xl mx-auto text-sm md:text-base">
-          Have questions or need guidance? Reach out to our admissions & counseling team.
+        <h1 className="text-4xl md:text-5xl font-bold text-gray-800 text-center">{heading}</h1>
+        <p className="text-gray-600 text-center mt-2 max-w-xl mx-auto text-sm md:text-base whitespace-pre-line">
+          {subheading}
         </p>
       </div>
 

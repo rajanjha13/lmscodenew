@@ -8,6 +8,7 @@
 		'Team'             => 'fa-users',
 		'Reviews & Popup'  => 'fa-star',
 		'Contact & Footer' => 'fa-address-book',
+		'Pages'            => 'fa-file-alt',
 		'SEO & Tracking'   => 'fa-chart-line',
 		'Selling & Orders' => 'fa-shopping-bag',
 	);
@@ -471,6 +472,58 @@
 							</div>
 							<div class="wb-grid">
 								<?php foreach (array('footer_about','footer_copyright') as $k) if (isset($fm[$k])) $render_field($fm[$k]); ?>
+							</div>
+						</div>
+
+					<?php elseif ($g === 'Pages'): ?>
+						<div class="wb-panel">
+							<div class="wb-panel-head">
+								<div>
+									<h4 class="wb-panel-title"><i class="fas fa-info-circle text-primary"></i> About Us Page</h4>
+									<p class="wb-panel-sub">Content for the dedicated /about page — separate from the Home page About Us section.</p>
+								</div>
+							</div>
+							<div class="wb-grid">
+								<?php foreach (array('page_about_badge','page_about_heading','page_about_story_heading','page_about_subheading','page_about_content','page_about_image','page_about_mission_title','page_about_vision_title','page_about_mission_content','page_about_vision_content') as $k) if (isset($fm[$k])) $render_field($fm[$k], in_array($k, array('page_about_subheading','page_about_content','page_about_mission_content','page_about_vision_content'), true)); ?>
+							</div>
+						</div>
+
+						<div class="wb-panel">
+							<div class="wb-panel-head">
+								<div>
+									<h4 class="wb-panel-title"><i class="fas fa-headset text-primary"></i> Contact Us Page</h4>
+									<p class="wb-panel-sub">Headings and office hours shown on the /contact page (phone, email, WhatsApp &amp; address are in Contact &amp; Footer).</p>
+								</div>
+							</div>
+							<div class="wb-grid">
+								<?php foreach (array('page_contact_badge','page_contact_heading','page_contact_hours','page_contact_visit_heading','page_contact_subheading') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'page_contact_subheading'); ?>
+							</div>
+						</div>
+
+						<div class="wb-panel">
+							<div class="wb-panel-head">
+								<div><h4 class="wb-panel-title"><i class="fas fa-user-shield text-primary"></i> Privacy Policy Page</h4></div>
+							</div>
+							<div class="wb-grid">
+								<?php foreach (array('page_privacy_title','page_privacy_updated','page_privacy_content') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'page_privacy_content'); ?>
+							</div>
+						</div>
+
+						<div class="wb-panel">
+							<div class="wb-panel-head">
+								<div><h4 class="wb-panel-title"><i class="fas fa-file-contract text-primary"></i> Terms &amp; Conditions Page</h4></div>
+							</div>
+							<div class="wb-grid">
+								<?php foreach (array('page_terms_title','page_terms_updated','page_terms_content') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'page_terms_content'); ?>
+							</div>
+						</div>
+
+						<div class="wb-panel">
+							<div class="wb-panel-head">
+								<div><h4 class="wb-panel-title"><i class="fas fa-undo-alt text-primary"></i> Refund &amp; Cancellation Policy Page</h4></div>
+							</div>
+							<div class="wb-grid">
+								<?php foreach (array('page_refund_title','page_refund_updated','page_refund_content') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'page_refund_content'); ?>
 							</div>
 						</div>
 

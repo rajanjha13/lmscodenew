@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
-import { LegalPage } from '@/components/LegalPage';
+import { LiveLegalPage } from '@/components/LiveLegalPage';
+import { getSiteSettings } from '@/lib/fetchers';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   alternates: { canonical: '/privacy/' },
 };
 
-export default function Page() {
+export default async function Page() {
+  const s = await getSiteSettings();
   return (
-    <LegalPage badge="Legal" title="Privacy Policy" updated="2026-05-09">
+    <LiveLegalPage initialSettings={s} pageKey="privacy" badge="Legal" defaultTitle="Privacy Policy" defaultUpdated="2026-05-09">
       <h2>What we collect</h2>
       <p>Account: name, email, mobile, password (hashed). Orders: address, payment status,
       device used. Usage: pages visited, lectures opened, mock-test attempts.</p>
@@ -24,6 +26,6 @@ export default function Page() {
       <h2>Your rights</h2>
       <p>You can request a copy or deletion of your data anytime by writing to our support
       email. We respond within 7 working days.</p>
-    </LegalPage>
+    </LiveLegalPage>
   );
 }

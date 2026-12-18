@@ -44,8 +44,19 @@ export function AboutPageClient({
     };
   }, []);
 
-  const aboutSection = settings.home_copy?.about;
-  const aboutHtml = settings.footer?.about?.trim();
+  const aboutPage = settings.pages?.about;
+  const aboutBadge = aboutPage?.badge?.trim() || 'About us';
+  const aboutHeading = aboutPage?.heading?.trim() || settings.brand.name;
+  const aboutSubheading =
+    aboutPage?.subheading?.trim() ||
+    settings.brand.tagline?.trim() ||
+    'Mentor-led learning, structured study resources, and a seamless digital classroom.';
+  const aboutImage = aboutPage?.image_url || '';
+  const storyHeading = aboutPage?.story_heading?.trim() || 'Our story';
+  const storyContent = aboutPage?.content?.trim() || '';
+  const hasHtmlStory = /<[a-z][\s\S]*>/i.test(storyContent);
+  const mission = settings.pages?.mission;
+  const vision = settings.pages?.vision;
   const stats = Array.isArray(achievements.stats) ? achievements.stats : [];
 
   return (
@@ -53,13 +64,12 @@ export function AboutPageClient({
       <section className="bg-nex-hero border-b border-slate-200/70">
         <div className="container py-10 sm:py-14 md:py-18 grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 max-w-2xl">
-            <span className="nex-badge">About us</span>
+            <span className="nex-badge">{aboutBadge}</span>
             <h1 className="mt-3 font-display text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight">
-              {aboutSection?.heading?.trim() || settings.brand.name}
+              {aboutHeading}
             </h1>
             <p className="mt-3 text-base sm:text-lg text-slate-600 leading-relaxed">
-              {settings.brand.tagline?.trim() ||
-                'Mentor-led learning, structured study resources, and a seamless digital classroom.'}
+              {aboutSubheading}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link href="/courses" data-commerce-only className="nex-btn-primary">
@@ -71,11 +81,11 @@ export function AboutPageClient({
             </div>
           </div>
           <div className="hidden sm:block lg:col-span-5">
-            {aboutSection?.image_url ? (
+            {aboutImage ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={aboutSection.image_url}
-                alt={settings.brand.name}
+                src={aboutImage}
+                alt={aboutHeading}
                 className="w-full max-w-md mx-auto rounded-3xl object-cover shadow-soft"
               />
             ) : (
@@ -87,14 +97,16 @@ export function AboutPageClient({
 
       <section className="container nex-section-tight grid lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7">
-          <h2 className="nex-section-title">Our story</h2>
-          {aboutSection?.body?.trim() ? (
-            <p className="mt-3 whitespace-pre-line text-base leading-7 text-slate-600">{aboutSection.body}</p>
-          ) : aboutHtml ? (
-            <div
-              className="nex-prose mt-3 text-slate-600 max-w-2xl"
-              dangerouslySetInnerHTML={{ __html: aboutHtml }}
-            />
+          <h2 className="nex-section-title">{storyHeading}</h2>
+          {storyContent ? (
+            hasHtmlStory ? (
+              <div
+                className="nex-prose mt-3 text-slate-600 max-w-2xl"
+                dangerouslySetInnerHTML={{ __html: storyContent }}
+              />
+            ) : (
+              <p className="mt-3 whitespace-pre-line text-base leading-7 text-slate-600">{storyContent}</p>
+            )
           ) : (
             FALLBACK_STORY
           )}
@@ -118,6 +130,23 @@ export function AboutPageClient({
           <Card icon="fa-solid fa-mobile-screen-button" title="Learn Anywhere" body="Access lectures, mocks, and study materials across web, Android, and desktop." />
         </div>
       </section>
+
+      {(mission?.content?.trim() || vision?.content?.trim()) ? (
+        <section className="container nex-section-tight grid md:grid-cols-2 gap-6">
+          {mission?.content?.trim() ? (
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm">
+              <h2 className="font-display text-xl font-bold text-slate-900">{mission.title?.trim() || 'Our Mission'}</h2>
+              <p className="mt-2 whitespace-pre-line text-slate-600 leading-relaxed">{mission.content}</p>
+            </div>
+          ) : null}
+          {vision?.content?.trim() ? (
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm">
+              <h2 className="font-display text-xl font-bold text-slate-900">{vision.title?.trim() || 'Our Vision'}</h2>
+              <p className="mt-2 whitespace-pre-line text-slate-600 leading-relaxed">{vision.content}</p>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <TeamSection initialTeam={settings.team} />
 

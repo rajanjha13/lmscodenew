@@ -191,7 +191,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home siteSettings={siteSettings} />} />
             <Route path="/about" element={<About pages={siteSettings?.pages} />} />
-            <Route path="/contact" element={<Contact contact={siteSettings?.contact} />} />
+            <Route path="/contact" element={<Contact contact={siteSettings?.contact} pages={siteSettings?.pages} />} />
             <Route path="/blogs" element={<Blogs />} />
             <Route path="/blog/:id" element={<BlogDetail />} />
             <Route path="/terms" element={<TermsConditions pages={siteSettings?.pages} />} />

@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
-import { LegalPage } from '@/components/LegalPage';
+import { LiveLegalPage } from '@/components/LiveLegalPage';
+import { getSiteSettings } from '@/lib/fetchers';
 
 export const metadata: Metadata = {
   title: 'Terms & Conditions',
   alternates: { canonical: '/terms/' },
 };
 
-export default function Page() {
+export default async function Page() {
+  const s = await getSiteSettings();
   return (
-    <LegalPage badge="Legal" title="Terms &amp; Conditions" updated="2026-05-09">
+    <LiveLegalPage initialSettings={s} pageKey="terms" badge="Legal" defaultTitle="Terms & Conditions" defaultUpdated="2026-05-09">
       <h2>Account &amp; eligibility</h2>
       <p>You must be 13+ to create an account. Sharing your login with another student is
       a violation of these terms and may lead to account suspension.</p>
@@ -22,6 +24,6 @@ export default function Page() {
       <h2>Changes</h2>
       <p>We may update these terms from time to time. Material changes will be communicated
       via email and shown on this page.</p>
-    </LegalPage>
+    </LiveLegalPage>
   );
 }

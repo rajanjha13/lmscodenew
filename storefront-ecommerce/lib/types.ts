@@ -78,6 +78,7 @@ export interface SiteSettings {
     map_url?: string;
     google_reviews_url?: string;
     whatsapp: string;
+    hours?: string;
     social: {
       facebook: string;
       youtube: string;
@@ -217,6 +218,30 @@ export interface SiteSettings {
   marketing?: MarketingSettings;
   /** Curated link hub at /super-profile (Website Builder → Super Profile). */
   super_profile?: SuperProfileBlock;
+  /** Dedicated editable page contents (About Us, Contact, Privacy, Terms, Refund). */
+  pages?: {
+    about?: {
+      badge?: string;
+      heading?: string;
+      title?: string;
+      subheading?: string;
+      story_heading?: string;
+      content?: string;
+      image_url?: string;
+    };
+    mission?: { title?: string; content?: string };
+    vision?: { title?: string; content?: string };
+    contact?: {
+      badge?: string;
+      heading?: string;
+      subheading?: string;
+      hours?: string;
+      visit_heading?: string;
+    };
+    privacy?: { title?: string; updated?: string; content?: string };
+    terms?: { title?: string; updated?: string; content?: string };
+    refund?: { title?: string; updated?: string; content?: string };
+  };
 }
 
 export interface TeamMember {

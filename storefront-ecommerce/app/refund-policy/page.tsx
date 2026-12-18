@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
-import { LegalPage } from '@/components/LegalPage';
+import { LiveLegalPage } from '@/components/LiveLegalPage';
+import { getSiteSettings } from '@/lib/fetchers';
 
 export const metadata: Metadata = {
   title: 'Refund Policy',
   alternates: { canonical: '/refund-policy/' },
 };
 
-export default function Page() {
+export default async function Page() {
+  const s = await getSiteSettings();
   return (
-    <LegalPage badge="Legal" title="Refund &amp; Cancellation Policy" updated="2026-05-09">
+    <LiveLegalPage initialSettings={s} pageKey="refund" badge="Legal" defaultTitle="Refund & Cancellation Policy" defaultUpdated="2026-05-09">
       <h2>Course refunds</h2>
       <p>Course access is granted for a defined batch validity period. We do not offer
       refunds once the batch is activated and live classes have begun.</p>
@@ -22,6 +24,6 @@ export default function Page() {
       <h2>Mode of refund</h2>
       <p>Refunds are credited to the original payment method (UPI / card / netbanking) within
       5–7 working days of approval.</p>
-    </LegalPage>
+    </LiveLegalPage>
   );
 }

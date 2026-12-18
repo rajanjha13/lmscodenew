@@ -127,6 +127,7 @@ class Site extends Api_v1_Controller
                 'map_url'  => wb_get('contact_map_url',  ''),
                 'google_reviews_url' => wb_get('contact_google_reviews_url', ''),
                 'whatsapp' => wb_get('contact_whatsapp', isset($contact['mobile'])    ? (string) $contact['mobile']    : ''),
+                'hours'    => html_entity_decode((string) wb_get('page_contact_hours', 'Mon–Sat · 10am – 7pm IST'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 /* Social URLs: Website Builder only. Do not fall back to legacy
                  * `frontend_details` columns — those often ship demo links for
                  * every network, which makes the footer show icons the admin
@@ -324,6 +325,48 @@ class Site extends Api_v1_Controller
             'marketing' => $this->_marketing_payload(),
 
             'super_profile' => $this->_super_profile_payload(),
+
+            'pages' => array(
+                'about' => array(
+                    'badge'         => html_entity_decode((string) wb_get('page_about_badge', 'About us'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'heading'       => html_entity_decode((string) wb_get('page_about_heading', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'title'         => html_entity_decode((string) wb_get('page_about_heading', 'About Us'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'subheading'    => html_entity_decode((string) wb_get('page_about_subheading', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'story_heading' => html_entity_decode((string) wb_get('page_about_story_heading', 'Our story'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'content'       => html_entity_decode((string) wb_get('page_about_content', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'image_url'     => wb_image_abs_url(wb_get('page_about_image', '')),
+                ),
+                'mission' => array(
+                    'title'   => html_entity_decode((string) wb_get('page_about_mission_title', 'Our Mission'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'content' => html_entity_decode((string) wb_get('page_about_mission_content', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ),
+                'vision' => array(
+                    'title'   => html_entity_decode((string) wb_get('page_about_vision_title', 'Our Vision'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'content' => html_entity_decode((string) wb_get('page_about_vision_content', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ),
+                'contact' => array(
+                    'badge'         => html_entity_decode((string) wb_get('page_contact_badge', 'Talk to us'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'heading'       => html_entity_decode((string) wb_get('page_contact_heading', "We're here to help"), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'subheading'    => html_entity_decode((string) wb_get('page_contact_subheading', 'Have a question about a course, a bulk order or your existing account? Pick whichever channel works for you — our team replies during business hours.'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'hours'         => html_entity_decode((string) wb_get('page_contact_hours', 'Mon–Sat · 10am – 7pm IST'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'visit_heading' => html_entity_decode((string) wb_get('page_contact_visit_heading', 'Visit us'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ),
+                'privacy' => array(
+                    'title'   => html_entity_decode((string) wb_get('page_privacy_title', 'Privacy Policy'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'updated' => html_entity_decode((string) wb_get('page_privacy_updated', '2026-05-09'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'content' => html_entity_decode((string) wb_get('page_privacy_content', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ),
+                'terms' => array(
+                    'title'   => html_entity_decode((string) wb_get('page_terms_title', 'Terms & Conditions'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'updated' => html_entity_decode((string) wb_get('page_terms_updated', '2026-05-09'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'content' => html_entity_decode((string) wb_get('page_terms_content', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ),
+                'refund' => array(
+                    'title'   => html_entity_decode((string) wb_get('page_refund_title', 'Refund & Cancellation Policy'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'updated' => html_entity_decode((string) wb_get('page_refund_updated', '2026-05-09'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                    'content' => html_entity_decode((string) wb_get('page_refund_content', ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ),
+            ),
         );
 
         // Site settings are edited in the admin panel; keep cache tiny so
