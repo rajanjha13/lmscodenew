@@ -1484,7 +1484,7 @@
         const originParam = (window.location && window.location.origin && window.location.origin.startsWith('http'))
             ? `&origin=${encodeURIComponent(window.location.origin)}`
             : '';
-        const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0&enablejsapi=1${originParam}`;
+        const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0&vq=hd1080&enablejsapi=1${originParam}`;
         if (typeof Plyr !== 'undefined') {
             slot.innerHTML = `
                 <div class="plyr__video-embed" id="appPlyrYt" style="opacity: 0.999; transform: translateZ(0);">
@@ -1500,7 +1500,8 @@
                 ratio: '16:9',
                 controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'settings', 'fullscreen'],
                 fullscreen: { enabled: true, fallback: true, iosNative: true, container: '#playerModal' },
-                settings: ['speed'],
+                settings: ['quality', 'speed'],
+                quality: { default: 1080, options: [1080, 720, 480, 360] },
                 speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] },
                 keyboard: { focused: false, global: false },
                 youtube: { noCookie: true, rel: 0, showinfo: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0 },
