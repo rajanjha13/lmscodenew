@@ -101,7 +101,17 @@ export function SiteFooter({ settings }: Props) {
       <div className="border-t border-white/10">
         <div className="container flex flex-wrap items-center justify-between gap-2 py-6 text-xs text-slate-400">
           <span>{copyright}</span>
-          <span>{settings.brand.name}</span>
+          <span>
+            {settings.brand.name} · Managed by{' '}
+            <a
+              href="https://www.classbackupapp.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-white/90 hover:text-white underline underline-offset-2"
+            >
+              Class Backup
+            </a>
+          </span>
         </div>
       </div>
     </footer>

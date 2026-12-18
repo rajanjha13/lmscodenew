@@ -202,7 +202,17 @@ const Footer = ({ brand, contact, footer, social }) => {
             <p className="text-gray-400 text-sm text-center md:text-left">
               {copyright}
             </p>
-            {credit && <p className="text-gray-400 text-xs text-center md:text-right">{credit}</p>}
+            <p className="text-gray-400 text-xs text-center md:text-right">
+              {credit ? `${credit} · ` : ''}Managed by{' '}
+              <a
+                href="https://www.classbackupapp.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-gray-200 hover:text-white underline underline-offset-2"
+              >
+                Class Backup
+              </a>
+            </p>
           </div>
         </div>
       </div>
