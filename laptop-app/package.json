@@ -1,6 +1,6 @@
 {
   "name": "nexedu-student",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "NEX EDU Student - Secure Learning Desktop App",
   "main": "main.js",
   "scripts": {

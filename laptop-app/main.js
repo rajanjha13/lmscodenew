@@ -83,6 +83,7 @@ function createSplash() {
         transparent:     true,
         alwaysOnTop:     true,
         skipTaskbar:     true,
+        icon:            path.join(__dirname, 'Assets', 'icon.ico'),
         backgroundColor: '#00000000',
         webPreferences:  { nodeIntegration: false, contextIsolation: true },
     });
@@ -507,6 +508,7 @@ app.whenReady().then(() => {
             width: 1180,
             height: 760,
             autoHideMenuBar: true,
+            icon: path.join(__dirname, 'Assets', 'icon.ico'),
             title: cfg.APP_TITLE + ' — Live Class',
             webPreferences: {
                 partition: APP_PARTITION,

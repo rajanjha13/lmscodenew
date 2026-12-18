@@ -2185,7 +2185,7 @@
                 const isEmbed = srcType === 'youtube' || srcType === 'vimeo';
                 const saved = !isEmbed && isSavedOffline(vid);
                 const act = !isEmbed && state.activeDownloads[vid];
-                const dlLabel = isEmbed ? (srcType === 'youtube' ? 'YouTube ▶' : 'Vimeo ▶') : (saved ? 'Downloaded ✓' : (act ? formatDlText(act) : 'Download'));
+                const dlLabel = isEmbed ? 'Watch Now ▶' : (saved ? 'Downloaded ✓' : (act ? formatDlText(act) : 'Download'));
                 return `
                 <div class="video-card" data-vid-idx="${idx}">
                     <div>
@@ -2282,7 +2282,7 @@
             <div class="login-wrap">
                 <form class="login-card" id="loginForm">
                     <div class="login-brand">
-                        <div class="login-logo">NEX</div>
+                        <div class="login-logo" style="padding:0;overflow:hidden;"><img src="Assets/app-icon.png" alt="${esc(appTitle)}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>
                         <div>
                             <h1>${esc(state.config.appTitle || 'Student App')}</h1>
                             <p>Offline-Ready Student Desktop App</p>
@@ -2291,7 +2291,7 @@
                     <div class="login-err" id="loginErr"></div>
                     <div class="fld">
                         <label>Enrollment ID or Email</label>
-                        <input type="text" id="loginUser" value="${esc(savedU)}" placeholder="e.g. NEX1001 or email" required />
+                        <input type="text" id="loginUser" value="${esc(savedU)}" placeholder="Enrollment ID or email" required />
                     </div>
                     <div class="fld">
                         <label>Password</label>
@@ -2543,24 +2543,33 @@
         const key = (e.key || '').toLowerCase();
         if (key === ' ' || key === 'k') {
             e.preventDefault();
+            e.stopPropagation();
             if (state.plyr) state.plyr.togglePlay();
             else document.getElementById('ytPlayBtn')?.click();
         } else if (key === 'arrowleft' || key === 'j') {
             e.preventDefault();
-            document.getElementById('btnSkipBack')?.click();
+            e.stopPropagation();
+            const ytBack = document.getElementById('ytBackBtn');
+            if (ytBack) ytBack.click();
+            else document.getElementById('btnSkipBack')?.click();
         } else if (key === 'arrowright' || key === 'l') {
             e.preventDefault();
-            document.getElementById('btnSkipFwd')?.click();
+            e.stopPropagation();
+            const ytFwd = document.getElementById('ytFwdBtn');
+            if (ytFwd) ytFwd.click();
+            else document.getElementById('btnSkipFwd')?.click();
         } else if (key === 'm') {
             e.preventDefault();
+            e.stopPropagation();
             if (state.plyr) state.plyr.muted = !state.plyr.muted;
             else document.getElementById('ytMuteBtn')?.click();
         } else if (key === 'f') {
             e.preventDefault();
+            e.stopPropagation();
             if (state.plyr && state.plyr.fullscreen) state.plyr.fullscreen.toggle();
             else document.getElementById('ytFsBtn')?.click();
         }
-    });
+    }, true);
 
     document.querySelectorAll('.pdf-tab').forEach((tab) => {
         tab.onclick = async () => {
