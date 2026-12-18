@@ -456,7 +456,7 @@
             </div>
             <?php endif; ?>
 
-            <form id="liveClassForm" method="post" action="<?php echo base_url('teacher-jetsi-meeting');?>">
+            <form id="liveClassForm" method="post" target="_blank" action="<?php echo base_url('teacher-jetsi-meeting');?>">
                 <input type="hidden" name="<?php echo html_escape($this->security->get_csrf_token_name()); ?>" value="<?php echo html_escape($this->security->get_csrf_hash()); ?>">
                 <!-- Step 1: Batch -->
                 <div class="td_field">

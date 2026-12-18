@@ -653,7 +653,7 @@ class Teacher_profile extends CI_Controller {
 	    if ($lkCfg['effectiveProvider'] === 'livekit') {
 	        $lkRoom = nexedu_livekit_room_name($batch_id, $meeting_number);
 	        $lkToken = nexedu_livekit_create_token($lkCfg['apiKey'], $lkCfg['apiSecret'], array(
-	            'identity'       => 'teacher_' . (int)$this->session->userdata('uid'),
+	            'identity'       => 'teacher_' . (int)$this->session->userdata('uid') . '_' . substr(md5(uniqid('', true)), 0, 6),
 	            'name'           => (string)$this->session->userdata('name'),
 	            'room'           => $lkRoom,
 	            'canPublish'     => true,

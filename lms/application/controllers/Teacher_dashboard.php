@@ -55,35 +55,15 @@ class Teacher_dashboard extends CI_Controller {
 		$clean_batch_ids = array_values(array_unique($clean_batch_ids));
 
 		if($admin_id > 0 && !empty($clean_batch_ids)){
-			$configured_batch_ids = array();
-			if($this->db->table_exists('jetsi_setting')){
-				$jetsi_rows = $this->db
-					->select('batch')
-					->from('jetsi_setting')
-					->where_in('batch', $clean_batch_ids)
-					->get()
-					->result_array();
-
-				foreach($jetsi_rows as $row){
-					$batch_id = isset($row['batch']) ? (int)$row['batch'] : 0;
-					if($batch_id > 0){
-						$configured_batch_ids[] = $batch_id;
-					}
-				}
-				$configured_batch_ids = array_values(array_unique($configured_batch_ids));
-			}
-
-			if(!empty($configured_batch_ids)){
-				$data['batches'] = $this->db
-					->select('id, batch_name')
-					->from('batches')
-					->where('admin_id', $admin_id)
-					->where('status', 1)
-					->where_in('id', $configured_batch_ids)
-					->order_by('id', 'DESC')
-					->get()
-					->result_array();
-			}
+			$data['batches'] = $this->db
+				->select('id, batch_name')
+				->from('batches')
+				->where('admin_id', $admin_id)
+				->where('status', 1)
+				->where_in('id', $clean_batch_ids)
+				->order_by('id', 'DESC')
+				->get()
+				->result_array();
 		}
 
 		$this->load->view('teacher/dashboard_new', $data);
