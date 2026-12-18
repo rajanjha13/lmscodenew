@@ -1427,7 +1427,7 @@
     function mountPlayerVideo(vid, streamUrl, alreadySaved) {
         const slot = document.getElementById('playerSlot');
         const skipBar = document.querySelector('.skip-bar');
-        if (skipBar) skipBar.style.display = 'flex';
+        if (skipBar) skipBar.style.display = 'none';
         if (state.plyr) {
             try { state.plyr.destroy(); } catch (_) {}
             state.plyr = null;
