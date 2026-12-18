@@ -79,7 +79,7 @@ export function GoogleReviews({
 
           const widgetId = freshBlock.featurable_widget_id?.trim();
           if (widgetId) {
-            fetch(`https://featurable.com/api/v1/widgets/${encodeURIComponent(widgetId)}`)
+            fetch(`https://api.featurable.com/v1/widgets/${encodeURIComponent(widgetId)}`)
               .then((response) => {
                 if (!response.ok) throw new Error('Google reviews are temporarily unavailable');
                 return response.json() as Promise<FeaturablePayload>;

@@ -232,11 +232,52 @@ if (!function_exists('google_reviews_resolve')) {
             );
         }
 
-        $fresh = google_reviews_fetch_remote(
-            wb_get('google_places_api_key', ''),
-            wb_get('google_place_id', ''),
-            (int) wb_get('google_reviews_min_stars', '4')
-        );
+        $featurable_id = trim((string) wb_get('featurable_widget_id', ''));
+        $min_stars = (int) wb_get('google_reviews_min_stars', '4');
+
+        if ($featurable_id !== '') {
+            $fUrl = 'https://api.featurable.com/v1/widgets/' . rawurlencode($featurable_id);
+            $fBody = google_reviews_http_get($fUrl);
+            $fJson = $fBody !== false ? json_decode($fBody, true) : null;
+            if (is_array($fJson) && (!isset($fJson['success']) || $fJson['success'] !== false) && isset($fJson['reviews'])) {
+                $reviews = array();
+                $raw_count = 0;
+                foreach ((array) $fJson['reviews'] as $r) {
+                    if (!is_array($r)) continue;
+                    $text = trim((string) (isset($r['comment']) ? $r['comment'] : (isset($r['text']) ? $r['text'] : '')));
+                    $stars = isset($r['starRating']) ? (int) $r['starRating'] : (isset($r['rating']) ? (int) $r['rating'] : 5);
+                    if ($text === '') continue;
+                    $raw_count++;
+                    if ($min_stars > 0 && $stars < $min_stars) continue;
+                    $rev = isset($r['reviewer']) && is_array($r['reviewer']) ? $r['reviewer'] : array();
+                    $reviews[] = array(
+                        'author_name'       => (string) (isset($rev['displayName']) ? $rev['displayName'] : 'Student'),
+                        'author_url'        => (string) (isset($r['reviewReplyUrl']) ? $r['reviewReplyUrl'] : ''),
+                        'profile_photo_url' => (string) (isset($rev['profilePhotoUrl']) ? $rev['profilePhotoUrl'] : ''),
+                        'rating'            => $stars,
+                        'text'              => $text,
+                        'relative_time'     => '',
+                        'time_iso'          => (string) (isset($r['createTime']) ? $r['createTime'] : ''),
+                    );
+                }
+                $fresh = array(
+                    'rating'     => isset($fJson['averageRating']) ? round((float) $fJson['averageRating'], 1) : 0.0,
+                    'total'      => isset($fJson['totalReviewCount']) ? (int) $fJson['totalReviewCount'] : count($reviews),
+                    'place_url'  => (string) (isset($fJson['profileUrl']) ? $fJson['profileUrl'] : ''),
+                    'place_name' => '',
+                    'reviews'    => $reviews,
+                    'raw_count'  => $raw_count,
+                );
+            } else {
+                $fresh = array('error' => 'Could not fetch reviews from Featurable widget.');
+            }
+        } else {
+            $fresh = google_reviews_fetch_remote(
+                wb_get('google_places_api_key', ''),
+                wb_get('google_place_id', ''),
+                $min_stars
+            );
+        }
         if (isset($fresh['error'])) {
             // Serve stale cache on error to keep the home page populated.
             if (is_array($cached)) {
