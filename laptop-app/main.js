@@ -320,22 +320,30 @@ function createMainWindow() {
         }
     });
 
+    const loadAppShell = () => {
+        if (localStreamPort > 0) {
+            mainWindow.loadURL(`http://127.0.0.1:${localStreamPort}/app.html`);
+        } else {
+            mainWindow.loadFile(path.join(__dirname, 'app.html'));
+        }
+    };
+
     mainWindow.webContents.on('did-fail-load', (_, errorCode, __, validatedURL, isMainFrame) => {
         if (!isMainFrame || errorCode === -3) return; // ignore subframe or intentional abort
-        if (validatedURL && validatedURL.startsWith('http')) {
-            mainWindow.loadFile(path.join(__dirname, 'app.html'));
+        if (validatedURL && validatedURL.startsWith('http') && !validatedURL.startsWith('http://127.0.0.1:')) {
+            loadAppShell();
         }
     });
 
-    mainWindow.loadFile(path.join(__dirname, 'app.html'));
+    loadAppShell();
 }
 
 // ─── URL whitelist check ──────────────────────────────────────────────────────
 function isAllowedUrl(url) {
     try {
         const { hostname, protocol } = new URL(url);
-        // Allow local file:// (splash), about:blank, and encrypted offline vault
-        if (protocol === 'file:' || protocol === 'about:' || protocol === 'nexedu-offline:') return true;
+        // Allow local file:// (splash), 127.0.0.1 app shell, about:blank, and encrypted offline vault
+        if (protocol === 'file:' || protocol === 'about:' || protocol === 'nexedu-offline:' || hostname === '127.0.0.1') return true;
         return cfg.ALLOWED_HOSTS.some(
             (host) => hostname === host || hostname.endsWith('.' + host)
         );
@@ -354,10 +362,34 @@ app.whenReady().then(() => {
     // Register encrypted offline video stream handler
     appSession.protocol.handle('nexedu-offline', (req) => vault.handleProtocolRequest(req));
 
-    // Start local 127.0.0.1 HTTP/1.1 Range server for native <video> seeking & fast-forward
+    // Start local 127.0.0.1 HTTP/1.1 server for app shell (required by YouTube/Plyr iframe_api) & native <video> seeking
+    const staticMime = {
+        '.html': 'text/html; charset=utf-8',
+        '.js': 'application/javascript; charset=utf-8',
+        '.css': 'text/css; charset=utf-8',
+        '.json': 'application/json; charset=utf-8',
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.svg': 'image/svg+xml',
+        '.ico': 'image/x-icon',
+        '.woff2': 'font/woff2',
+    };
     localStreamServer = http.createServer((req, res) => {
-        if (!vault) { res.writeHead(503); res.end(); return; }
-        vault.handleHttpRequest(req, res, localStreamSecret);
+        const reqPath = (req.url || '/').split('?')[0];
+        if (reqPath.startsWith('/' + localStreamSecret + '/')) {
+            if (!vault) { res.writeHead(503); res.end(); return; }
+            vault.handleHttpRequest(req, res, localStreamSecret);
+            return;
+        }
+        const safeRel = path.normalize(decodeURIComponent(reqPath)).replace(/^([/\\])+/, '');
+        if (!safeRel || safeRel.includes('..')) { res.writeHead(404); res.end(); return; }
+        const fullPath = path.join(__dirname, safeRel);
+        if (!fullPath.startsWith(__dirname) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+            res.writeHead(404); res.end(); return; }
+        const ext = path.extname(fullPath).toLowerCase();
+        res.writeHead(200, { 'Content-Type': staticMime[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+        fs.createReadStream(fullPath).pipe(res);
     });
     localStreamServer.listen(0, '127.0.0.1', () => {
         const addr = localStreamServer.address();
@@ -382,7 +414,8 @@ app.whenReady().then(() => {
     ipcMain.handle('offline:clear', () => { vault.clearAll(); return true; });
     ipcMain.handle('offline:try-online', () => {
         if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.loadFile(path.join(__dirname, 'app.html'));
+            if (localStreamPort > 0) mainWindow.loadURL(`http://127.0.0.1:${localStreamPort}/app.html`);
+            else mainWindow.loadFile(path.join(__dirname, 'app.html'));
         }
         return true;
     });
