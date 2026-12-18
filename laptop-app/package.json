@@ -1,6 +1,6 @@
 {
   "name": "nexedu-student",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "NEX EDU Student - Secure Learning Desktop App",
   "main": "main.js",
   "scripts": {
@@ -29,7 +29,7 @@
       "student-extras.js",
       "offline-library.html",
       "splash.html",
-      "assets/**/*"
+      "Assets/**/*"
     ],
     "win": {
       "target": [
