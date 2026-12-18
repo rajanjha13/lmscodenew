@@ -1999,15 +1999,23 @@
         <div class="three-grid">
             ${state.batches.map((b) => `
                 <div class="course-card" data-course-id="${esc(b.id)}">
-                    <div class="course-banner">
-                        ${b.image ? `<img src="${esc(b.image)}" alt="${esc(b.name)}" onerror="this.style.display='none';" />` : esc((b.name || 'C').slice(0, 2).toUpperCase())}
-                    </div>
+                    ${b.image
+                        ? `<div class="course-banner"><img src="${esc(b.image)}" alt="${esc(b.name)}" onerror="this.parentElement.style.display='none';" /></div>`
+                        : `<div class="course-accent"></div>`
+                    }
                     <div class="course-body">
                         <div>
+                            ${!b.image ? `
+                            <div class="course-head-row">
+                                <span class="course-ico-badge">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                                </span>
+                                <span class="course-pill">Enrolled</span>
+                            </div>` : ''}
                             <h3 class="course-title">${esc(b.name)}</h3>
                             ${b.startDate ? `<div class="course-meta">Started: ${esc(b.startDate)}</div>` : ''}
                         </div>
-                        <button type="button" class="btn-open" style="width:100%;">Open Course &#9654;</button>
+                        <button type="button" class="btn-open" style="width:100%;">Open Course &rarr;</button>
                     </div>
                 </div>`).join('')}
         </div>` : `<div class="empty-box">No active enrolled courses found. Your course may have expired or is inactive.</div>`}`;
