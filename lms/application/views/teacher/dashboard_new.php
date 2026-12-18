@@ -457,6 +457,7 @@
             <?php endif; ?>
 
             <form id="liveClassForm" method="post" action="<?php echo base_url('teacher-jetsi-meeting');?>">
+                <input type="hidden" name="<?php echo html_escape($this->security->get_csrf_token_name()); ?>" value="<?php echo html_escape($this->security->get_csrf_hash()); ?>">
                 <!-- Step 1: Batch -->
                 <div class="td_field">
                     <div class="td_field_head">
@@ -525,6 +526,15 @@
 <script src="<?php echo base_url();?>assets/js/jquery.min.js"></script>
 <script>
 var base_url = "<?php echo base_url();?>";
+window.NEX_CSRF = {name: <?php echo json_encode($this->security->get_csrf_token_name()); ?>, value: <?php echo json_encode($this->security->get_csrf_hash()); ?>};
+if (window.jQuery) { jQuery.ajaxPrefilter(function(options) {
+  if (!window.NEX_CSRF || !window.NEX_CSRF.value) return;
+  var method = (options.type || options.method || 'GET').toUpperCase();
+  if (method === 'GET' || /\/api\//.test(options.url || '')) return;
+  if (options.data instanceof FormData) options.data.set(window.NEX_CSRF.name, window.NEX_CSRF.value);
+  else if (typeof options.data === 'string') options.data += (options.data ? '&' : '') + encodeURIComponent(window.NEX_CSRF.name) + '=' + encodeURIComponent(window.NEX_CSRF.value);
+  else options.data = jQuery.extend({}, options.data || {}, {[window.NEX_CSRF.name]: window.NEX_CSRF.value});
+}); }
 
 $(document).ready(function(){
     var $batch    = $('#batch_select');
