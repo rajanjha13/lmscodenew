@@ -1481,7 +1481,7 @@
         }
 
         const ytId = encodeURIComponent(extractYoutubeId(rawUrl));
-        const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1`;
+        const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1`;
         if (typeof Plyr !== 'undefined') {
             slot.innerHTML = `
                 <div class="plyr__video-embed" id="appPlyrYt" style="opacity: 0.999; transform: translateZ(0);">
