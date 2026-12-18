@@ -785,7 +785,7 @@ function openVideoPopup(encodedUrl, title, id, videoType) {
 
     if (source.type === 'youtube' || source.type === 'vimeo') {
         $("#popupPlayer").html(`
-            <div class="plyr__video-embed" id="plyr-player">
+            <div class="plyr__video-embed" id="plyr-player" style="opacity: 0.999; transform: translateZ(0);">
                 <iframe
                     src="${source.embedUrl}"
                     allowfullscreen
