@@ -1505,9 +1505,24 @@
                 keyboard: { focused: false, global: false },
                 youtube: { noCookie: true, rel: 0, showinfo: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0 },
             });
+            let ytQualitySet = false;
+            const applyHdHint = () => {
+                if (ytQualitySet || !state.plyr) return;
+                const yt = state.plyr.embed;
+                if (yt && typeof yt.setPlaybackQuality === 'function') {
+                    const levels = typeof yt.getAvailableQualityLevels === 'function' ? yt.getAvailableQualityLevels() : [];
+                    if (Array.isArray(levels) && levels.length) {
+                        ytQualitySet = true;
+                        const pref = levels.includes('hd1080') ? 'hd1080' : (levels.includes('hd720') ? 'hd720' : levels[0]);
+                        try { yt.setPlaybackQuality(pref); } catch (_) {}
+                    }
+                }
+            };
             state.plyr.on('ready', () => {
+                applyHdHint();
                 try { state.plyr.play(); } catch (_) {}
             });
+            state.plyr.on('playing', applyHdHint);
         } else {
             slot.innerHTML = `<iframe src="${embedUrl}&autoplay=1" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
         }
