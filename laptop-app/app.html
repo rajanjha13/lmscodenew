@@ -170,6 +170,7 @@
   .player-wrap { position: relative; flex: 1 1 100%; min-width: 0; aspect-ratio: 16 / 9; max-height: calc(92vh - 54px); background: #000; }
   .player-modal.split-active .player-wrap { flex: 0 0 56%; max-width: 56%; }
   .player-wrap .plyr, .player-wrap video, .player-wrap iframe, #playerSlot { width: 100% !important; height: 100% !important; border: 0; display: block; position: relative; }
+  .player-wrap .plyr__video-embed iframe { pointer-events: none !important; user-select: none !important; top: 0 !important; }
   .yt-locked-frame { pointer-events: none !important; user-select: none !important; }
   .yt-controls-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; background: linear-gradient(transparent, rgba(0,0,0,0.9)); padding: 14px 14px 10px; display: flex; align-items: center; gap: 10px; color: #fff; }
   .yt-controls-bar button { background: rgba(255,255,255,0.14); color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }

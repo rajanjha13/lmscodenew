@@ -1466,8 +1466,8 @@
 
     function mountEmbedPlayer(srcType, rawUrl) {
         const slot = document.getElementById('playerSlot');
-        const skipBar = document.querySelector('.skip-bar');
-        if (skipBar) skipBar.style.display = 'none';
+        const skipBar = document.querySelector('#playerWrap .skip-bar');
+        if (skipBar) skipBar.style.display = '';
         if (state.plyr) {
             try { state.plyr.destroy(); } catch (_) {}
             state.plyr = null;
@@ -1476,129 +1476,38 @@
         if (srcType === 'vimeo') {
             const embedUrl = `https://player.vimeo.com/video/${encodeURIComponent(extractVimeoId(rawUrl))}?autoplay=1&loop=false&byline=false&portrait=false&title=false`;
             slot.innerHTML = `<iframe src="${embedUrl}" allowfullscreen allow="autoplay; fullscreen; picture-in-picture"></iframe>`;
-            setPlayerBadge('Vimeo Stream', false);
+            setPlayerBadge('Protected Stream', false);
             return;
         }
 
-        const winOrigin = (window.location && window.location.protocol && window.location.protocol.startsWith('http'))
-            ? `&origin=${encodeURIComponent(window.location.origin)}`
-            : '';
-        const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(extractYoutubeId(rawUrl))}?autoplay=1&controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&enablejsapi=1${winOrigin}`;
-        slot.innerHTML = `
-            <iframe id="ytLockedFrame" class="yt-locked-frame" src="${embedUrl}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-            <div class="yt-controls-bar" id="ytBar">
-                <button type="button" id="ytPlayBtn">Pause</button>
-                <button type="button" id="ytBackBtn">-10s</button>
-                <button type="button" id="ytFwdBtn">+10s</button>
-                <input type="range" id="ytSeek" class="yt-seek" min="0" max="1000" value="0" />
-                <span id="ytTime" class="yt-time">0:00 / 0:00</span>
-                <button type="button" id="ytSpdBtn">1x</button>
-                <button type="button" id="ytMuteBtn">Mute</button>
-                <button type="button" id="ytFsBtn">Fullscreen</button>
-            </div>`;
-        const iframe = document.getElementById('ytLockedFrame');
-        let ytCur = 0, ytDur = 0, ytPlaying = true, ytMuted = false, ytSpdIdx = 0, ytQualityForced = false, ytSeeking = false;
-        const spds = [1, 1.25, 1.5, 2, 0.75];
-
-        const pushHighestQuality = (levels) => {
-            // Soft quality hint only — never lock setPlaybackQualityRange or 2h seeks will stall
-            const preferred = (Array.isArray(levels) && levels.includes('hd720')) ? 'hd720' : ((Array.isArray(levels) && levels.length) ? levels[0] : 'hd720');
-            ytCmd(iframe, 'setPlaybackQuality', [preferred]);
-        };
-
-        let ytHandshakeDone = false;
-        const sendYtListening = () => {
-            if (!document.getElementById('ytLockedFrame')) {
-                if (state.ytTimer) { clearInterval(state.ytTimer); state.ytTimer = null; }
-                return;
-            }
-            try {
-                iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*');
-                if (!ytHandshakeDone) {
-                    iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
-                }
-            } catch (_) {}
-        };
-        const onYtMsg = (ev) => {
-            if (!document.getElementById('ytLockedFrame')) { window.removeEventListener('message', onYtMsg); return; }
-            if (typeof ev.data !== 'string') return;
-            try {
-                const msg = JSON.parse(ev.data);
-                if (msg.event === 'infoDelivery' && msg.info) {
-                    ytHandshakeDone = true;
-                    if (Array.isArray(msg.info.availableQualityLevels) && msg.info.availableQualityLevels.length && !ytQualityForced) {
-                        ytQualityForced = true;
-                        pushHighestQuality(msg.info.availableQualityLevels);
-                    }
-                    if (typeof msg.info.currentTime === 'number') ytCur = msg.info.currentTime;
-                    if (typeof msg.info.duration === 'number' && msg.info.duration > 0) ytDur = msg.info.duration;
-                    if (typeof msg.info.playerState === 'number') {
-                        ytPlaying = (msg.info.playerState === 1 || msg.info.playerState === 3);
-                        if (msg.info.playerState === 1 && !ytQualityForced) {
-                            pushHighestQuality(null);
-                        }
-                        const pb = document.getElementById('ytPlayBtn');
-                        if (pb) pb.textContent = ytPlaying ? 'Pause' : 'Play';
-                    }
-                    const seek = document.getElementById('ytSeek');
-                    const tm = document.getElementById('ytTime');
-                    if (seek && ytDur > 0 && !ytSeeking) seek.value = String(Math.round((ytCur / ytDur) * 1000));
-                    if (tm && !ytSeeking) tm.textContent = fmtSec(ytCur) + ' / ' + fmtSec(ytDur);
-                }
-            } catch (_) {}
-        };
-        window.addEventListener('message', onYtMsg);
-        iframe.addEventListener('load', () => {
-            sendYtListening();
-            pushHighestQuality(null);
-        });
-        state.ytTimer = setInterval(() => {
-            if (!ytHandshakeDone) sendYtListening();
-        }, 500);
-
-        document.getElementById('ytPlayBtn').onclick = () => {
-            ytCmd(iframe, ytPlaying ? 'pauseVideo' : 'playVideo');
-            ytPlaying = !ytPlaying;
-            document.getElementById('ytPlayBtn').textContent = ytPlaying ? 'Pause' : 'Play';
-        };
-        document.getElementById('ytBackBtn').onclick = () => {
-            ytCur = Math.max(0, ytCur - 10);
-            ytCmd(iframe, 'seekTo', [ytCur, true]);
-        };
-        document.getElementById('ytFwdBtn').onclick = () => {
-            ytCur = ytDur > 0 ? Math.min(ytDur, ytCur + 10) : (ytCur + 10);
-            ytCmd(iframe, 'seekTo', [ytCur, true]);
-        };
-        document.getElementById('ytSeek').oninput = (e) => {
-            ytSeeking = true;
-            if (ytDur > 0) {
-                const preview = (Number(e.target.value) / 1000) * ytDur;
-                const tm = document.getElementById('ytTime');
-                if (tm) tm.textContent = fmtSec(preview) + ' / ' + fmtSec(ytDur);
-            }
-        };
-        document.getElementById('ytSeek').onchange = (e) => {
-            ytSeeking = false;
-            if (ytDur > 0) {
-                ytCur = (Number(e.target.value) / 1000) * ytDur;
-                ytCmd(iframe, 'seekTo', [ytCur, true]);
-            }
-        };
-        document.getElementById('ytSpdBtn').onclick = () => {
-            ytSpdIdx = (ytSpdIdx + 1) % spds.length;
-            ytCmd(iframe, 'setPlaybackRate', [spds[ytSpdIdx]]);
-            document.getElementById('ytSpdBtn').textContent = spds[ytSpdIdx] + 'x';
-        };
-        document.getElementById('ytMuteBtn').onclick = () => {
-            ytMuted = !ytMuted;
-            ytCmd(iframe, ytMuted ? 'mute' : 'unMute');
-            document.getElementById('ytMuteBtn').textContent = ytMuted ? 'Unmute' : 'Mute';
-        };
-        document.getElementById('ytFsBtn').onclick = () => {
-            const m = document.getElementById('playerModal');
-            if (!document.fullscreenElement) m.requestFullscreen().catch(() => {});
-            else document.exitFullscreen().catch(() => {});
-        };
+        const ytId = encodeURIComponent(extractYoutubeId(rawUrl));
+        const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1`;
+        if (typeof Plyr !== 'undefined') {
+            slot.innerHTML = `
+                <div class="plyr__video-embed" id="appPlyrYt" style="opacity: 0.999; transform: translateZ(0);">
+                    <iframe
+                        src="${embedUrl}"
+                        allowfullscreen
+                        allowtransparency
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                    ></iframe>
+                </div>`;
+            state.plyr = new Plyr('#appPlyrYt', {
+                hideControls: false,
+                ratio: '16:9',
+                controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'settings', 'fullscreen'],
+                fullscreen: { enabled: true, fallback: true, iosNative: true, container: '#playerModal' },
+                settings: ['speed'],
+                speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] },
+                keyboard: { focused: false, global: false },
+                youtube: { noCookie: true, rel: 0, showinfo: 0, modestbranding: 1, iv_load_policy: 3 },
+            });
+            state.plyr.on('ready', () => {
+                try { state.plyr.play(); } catch (_) {}
+            });
+        } else {
+            slot.innerHTML = `<iframe src="${embedUrl}&autoplay=1" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+        }
         setPlayerBadge('Protected Stream', false);
     }
 
@@ -2517,12 +2426,17 @@
         if (state.currentVideo) deleteOfflineItem(state.currentVideo.id);
     };
     document.getElementById('btnSkipBack').onclick = () => {
-        if (state.plyr) state.plyr.currentTime = Math.max(0, state.plyr.currentTime - 10);
-        else document.getElementById('ytBackBtn')?.click();
+        if (state.plyr) {
+            const cur = Number(state.plyr.currentTime) || 0;
+            state.plyr.currentTime = Math.max(0, cur - 10);
+        }
     };
     document.getElementById('btnSkipFwd').onclick = () => {
-        if (state.plyr) state.plyr.currentTime = state.plyr.currentTime + 10;
-        else document.getElementById('ytFwdBtn')?.click();
+        if (state.plyr) {
+            const cur = Number(state.plyr.currentTime) || 0;
+            const dur = Number(state.plyr.duration) || 0;
+            state.plyr.currentTime = dur > 0 ? Math.min(dur, cur + 10) : (cur + 10);
+        }
     };
     document.getElementById('btnSpeed').onclick = () => {
         state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
