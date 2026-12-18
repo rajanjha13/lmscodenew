@@ -41,7 +41,7 @@ protocol.registerSchemesAsPrivileged([
 
 // Disable DirectComposition hardware video overlays so Windows setContentProtection never blanks YouTube/video to black, while keeping GPU compositing fast
 app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
-app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,DirectCompositionVideoOverlays');
+app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,DirectCompositionVideoOverlays,PictureInPicture,DocumentPictureInPictureAPI');
 
 // Persist session cookies across app restarts so students stay logged in.
 app.commandLine.appendSwitch('persist-session-cookies');
@@ -758,9 +758,11 @@ app.whenReady().then(() => {
                 const u = new URL(details.url);
                 if (isConfiguredLmsHost(u.hostname)) {
                     details.requestHeaders['X-NexEdu-Client'] = 'electron';
-                } else if (/(^|\.)(youtube\.com|youtube-nocookie\.com|googlevideo\.com)$/i.test(u.hostname)) {
+                } else if (/(^|\.)(youtube\.com|youtube-nocookie\.com)$/i.test(u.hostname)) {
                     delete details.requestHeaders['X-NexEdu-Client'];
-                    details.requestHeaders['Referer'] = cfg.BASE_URL + '/';
+                    if (!details.requestHeaders['Referer'] || /^(file:|http:\/\/127\.0\.0\.1)/i.test(details.requestHeaders['Referer'])) {
+                        details.requestHeaders['Referer'] = cfg.BASE_URL + '/';
+                    }
                 }
             } catch (_) {}
             callback({ requestHeaders: details.requestHeaders });
@@ -769,12 +771,6 @@ app.whenReady().then(() => {
 
     attachSessionHooks(session.defaultSession);
     attachSessionHooks(appSession);
-
-    // ── Disable GPU/PiP features that can leak frames outside content protection ──
-    app.commandLine.appendSwitch(
-        'disable-features',
-        'HardwareMediaKeyHandling,PictureInPicture,DocumentPictureInPictureAPI'
-    );
 
     createSplash();
 
