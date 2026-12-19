@@ -1,6 +1,6 @@
 {
   "name": "nexedu-student",
-  "version": "1.0.11",
+  "version": "1.0.14",
   "description": "NEX EDU Student - Secure Learning Desktop App",
   "main": "main.js",
   "scripts": {
@@ -18,7 +18,7 @@
   "build": {
     "appId": "org.nexedu.student",
     "productName": "NEX EDU Student",
-    "copyright": "Copyright © 2025 NEX EDU",
+    "copyright": "Copyright Â© 2025 NEX EDU",
     "files": [
       "main.js",
       "preload.js",
@@ -35,7 +35,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "assets/win.ico",
@@ -52,7 +54,9 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "NEX EDU Student",
-      "installerLanguages": ["en_US"],
+      "installerLanguages": [
+        "en_US"
+      ],
       "language": "1033"
     },
     "appx": {

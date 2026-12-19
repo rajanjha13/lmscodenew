@@ -1464,8 +1464,9 @@
         return m + ':' + (sec < 10 ? '0' : '') + sec;
     }
 
-    function mountEmbedPlayer(srcType, rawUrl) {
+    function mountEmbedPlayer(srcType, rawUrl, resume) {
         const slot = document.getElementById('playerSlot');
+        if (state.ytWatchdog) { clearInterval(state.ytWatchdog); state.ytWatchdog = null; }
         const skipBar = document.querySelector('#playerWrap .skip-bar');
         if (skipBar) skipBar.style.display = '';
         if (state.plyr) {
@@ -1484,7 +1485,10 @@
         const originParam = (window.location && window.location.origin && window.location.origin.startsWith('http'))
             ? `&origin=${encodeURIComponent(window.location.origin)}`
             : '';
-        const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0&vq=hd1080&enablejsapi=1${originParam}`;
+        const resumeAt = resume && Number(resume.start) > 1 ? Math.floor(Number(resume.start)) : 0;
+        const startParam = resumeAt > 0 ? `&start=${resumeAt}&autoplay=1` : '';
+        const vqParam = (resume && resume.fromWatchdog) ? '' : '&vq=hd1080';
+        const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0${vqParam}&enablejsapi=1${startParam}${originParam}`;
         if (typeof Plyr !== 'undefined') {
             slot.innerHTML = `
                 <div class="plyr__video-embed" id="appPlyrYt" style="opacity: 0.999; transform: translateZ(0);">
@@ -1504,9 +1508,17 @@
                 quality: { default: 1080, options: [1080, 720, 480, 360] },
                 speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] },
                 keyboard: { focused: false, global: false },
+                captions: { active: false, update: false, language: '' },
                 youtube: { noCookie: true, rel: 0, showinfo: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0 },
             });
-            let ytQualitySet = false;
+            let ytQualitySet = Boolean(resume && resume.fromWatchdog);
+            const disableYtCaptions = () => {
+                if (!state.plyr) return;
+                const yt = state.plyr.embed;
+                if (!yt) return;
+                try { if (typeof yt.unloadModule === 'function') { yt.unloadModule('captions'); yt.unloadModule('cc'); } } catch (_) {}
+                try { if (typeof yt.setOption === 'function') { yt.setOption('captions', 'track', {}); yt.setOption('cc', 'track', {}); } } catch (_) {}
+            };
             const applyHdHint = () => {
                 if (ytQualitySet || !state.plyr) return;
                 const yt = state.plyr.embed;
@@ -1520,10 +1532,76 @@
                 }
             };
             state.plyr.on('ready', () => {
+                disableYtCaptions();
                 applyHdHint();
+                try {
+                    const yt = state.plyr.embed;
+                    if (yt && typeof yt.addEventListener === 'function') {
+                        yt.addEventListener('onApiChange', disableYtCaptions);
+                    }
+                } catch (_) {}
+                if (resume && Number(resume.speed) > 0 && Number(resume.speed) !== 1) {
+                    try { state.plyr.speed = Number(resume.speed); } catch (_) {}
+                }
                 try { state.plyr.play(); } catch (_) {}
+                setTimeout(disableYtCaptions, 800);
+                setTimeout(disableYtCaptions, 2500);
             });
-            state.plyr.on('playing', applyHdHint);
+            state.plyr.on('playing', () => { disableYtCaptions(); applyHdHint(); });
+            state.plyr.on('seeked', disableYtCaptions);
+
+            // ── SELF-HEALING WATCHDOG ─────────────────────────────────────────────
+            // If the YouTube stream freezes / stays buffering / goes blank (time stops
+            // advancing while the student has not paused or reached the end), silently
+            // re-mount the player at the last position using adaptive quality.
+            const thisPlyr = state.plyr;
+            let wdLastCt = -1;
+            let wdLastMoveAt = Date.now();
+            let wdHasPlayed = false;
+            let wdUserPaused = false;
+            let wdEnded = false;
+            let wdLastSeekAt = 0;
+            thisPlyr.on('pause', () => { wdUserPaused = true; });
+            thisPlyr.on('play', () => { wdUserPaused = false; wdEnded = false; wdLastMoveAt = Date.now(); });
+            thisPlyr.on('playing', () => { wdHasPlayed = true; wdUserPaused = false; wdEnded = false; wdLastMoveAt = Date.now(); });
+            thisPlyr.on('ended', () => { wdEnded = true; });
+            thisPlyr.on('seeking', () => { wdEnded = false; wdLastSeekAt = Date.now(); wdLastMoveAt = Date.now(); });
+            const wd = setInterval(() => {
+                const backdrop = document.getElementById('playerBackdrop');
+                if (state.plyr !== thisPlyr || !backdrop || !backdrop.classList.contains('open')) {
+                    clearInterval(wd);
+                    return;
+                }
+                const now = Date.now();
+                const ct = Number(thisPlyr.currentTime) || 0;
+                const dur = Number(thisPlyr.duration) || 0;
+                if (wdEnded || (dur > 0 && ct >= dur - 1.5)) {
+                    wdLastMoveAt = now;
+                    return;
+                }
+                if (Math.abs(ct - wdLastCt) > 0.25) {
+                    wdLastCt = ct;
+                    wdHasPlayed = true;
+                    wdLastMoveAt = now;
+                    return;
+                }
+                if (wdUserPaused) { wdLastMoveAt = now; return; }
+                const limit = !wdHasPlayed ? 20000 : ((now - wdLastSeekAt < 20000) ? 14000 : 10000);
+                if (now - wdLastMoveAt < limit) return;
+                // Stalled: limit recoveries to 3 per 3 minutes so we never loop forever.
+                state.ytRecoveries = (state.ytRecoveries || []).filter((t) => now - t < 180000);
+                if (state.ytRecoveries.length >= 3) {
+                    clearInterval(wd);
+                    showToast('Video is loading slowly. Please check your internet connection.', 'err');
+                    return;
+                }
+                state.ytRecoveries.push(now);
+                clearInterval(wd);
+                const resumeSpeed = Number(thisPlyr.speed) || 1;
+                showToast('Reconnecting video…', 'ok');
+                mountEmbedPlayer('youtube', rawUrl, { start: ct, speed: resumeSpeed, fromWatchdog: true });
+            }, 2000);
+            state.ytWatchdog = wd;
         } else {
             slot.innerHTML = `<iframe src="${embedUrl}&autoplay=1" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
         }
@@ -1549,6 +1627,7 @@
         if (document.fullscreenElement) {
             try { document.exitFullscreen(); } catch (_) {}
         }
+        if (state.ytWatchdog) { clearInterval(state.ytWatchdog); state.ytWatchdog = null; }
         document.getElementById('playerBackdrop').classList.remove('open');
         document.getElementById('playerModal').classList.remove('split-active');
         document.getElementById('playerSplitBtn').textContent = 'Split-Screen PDF (Book / Notes / HW)';
@@ -2218,7 +2297,7 @@
             <div class="login-wrap">
                 <form class="login-card" id="loginForm">
                     <div class="login-brand">
-                        <div class="login-logo" style="padding:0;overflow:hidden;"><img src="Assets/app-icon.png" alt="${esc(appTitle)}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>
+                        <div class="login-logo" style="padding:0;overflow:hidden;"><img src="Assets/app-icon.png" alt="${esc(state.config.appTitle || 'Student App')}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>
                         <div>
                             <h1>${esc(state.config.appTitle || 'Student App')}</h1>
                             <p>Offline-Ready Student Desktop App</p>

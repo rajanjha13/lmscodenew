@@ -41,6 +41,9 @@ protocol.registerSchemesAsPrivileged([
 
 // Disable DirectComposition hardware video overlays so Windows setContentProtection never blanks YouTube/video to black, while keeping GPU compositing fast
 app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
+// Hardware (D3D11) video decode + Windows capture-protection can blank the video after a few minutes on some GPUs/drivers.
+// Software decode is slightly heavier on CPU but keeps playback stable and never blacks out.
+app.commandLine.appendSwitch('disable-accelerated-video-decode');
 app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,DirectCompositionVideoOverlays,PictureInPicture,DocumentPictureInPictureAPI');
 
 // Persist session cookies across app restarts so students stay logged in.
