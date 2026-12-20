@@ -14349,6 +14349,23 @@ function get_videos_student()
 			}
 		}
 
+		// 2b) Keep legacy site_details + welcome_email_brand_name synced from Website Builder
+		// so emails (subject, sender name, "Team" sign-off), login tab title, and storefront
+		// all stay controlled from one place (Website Builder -> Brand & Setup).
+		$wb_brand_name = trim((string) wb_get('brand_name', ''));
+		$wb_tagline    = trim((string) wb_get('brand_tagline', ''));
+		$sd_sync = array();
+		if ($wb_brand_name !== '') {
+			$sd_sync['site_title'] = $wb_brand_name;
+			$this->upsert_general_setting('welcome_email_brand_name', $wb_brand_name, 'Welcome email brand display name');
+		}
+		if ($wb_tagline !== '') {
+			$sd_sync['site_description'] = $wb_tagline;
+		}
+		if (!empty($sd_sync) && $this->db->table_exists('site_details')) {
+			$this->db->where('id', 1)->update('site_details', $sd_sync);
+		}
+
 		// 3) Optional: queue an SPA rebuild if requested
 		$queued = false;
 		if ($this->input->post('rebuild_after_save') === '1') {
