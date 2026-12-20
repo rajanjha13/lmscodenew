@@ -799,11 +799,12 @@ $logo = current($this->db_model->select_data('*','users use index (id)',array('i
                     <?php if($_SESSION['super_admin']==1){
                     ?>
                 
-                <li class="has_sub_menu <?php echo (in_array("general-settings",$cur_arr) || in_array("zoho-payments",$cur_arr) || in_array("language-settings",$cur_arr) || in_array("email-settings",$cur_arr) || in_array("welcome-email",$cur_arr) || in_array("firebase-settings",$cur_arr) || in_array("google-drive-settings",$cur_arr) || in_array("default-batch-settings",$cur_arr))?'active':''; ?>"><a href="javascript:void(0);">
+                <li class="has_sub_menu <?php echo (in_array("general-settings",$cur_arr) || in_array("site-settings",$cur_arr) || in_array("zoho-payments",$cur_arr) || in_array("language-settings",$cur_arr) || in_array("email-settings",$cur_arr) || in_array("welcome-email",$cur_arr) || in_array("firebase-settings",$cur_arr) || in_array("google-drive-settings",$cur_arr) || in_array("default-batch-settings",$cur_arr))?'active':''; ?>"><a href="javascript:void(0);">
                     <i class="fas fa-cog nex-nav-icon"></i>
                     <span><?php echo html_escape($this->common->languageTranslator('ltr_general_settings'));?></span>
                     </a>
                     <ul class="sub-menu">
+                        <li <?php echo (in_array("site-settings",$cur_arr))?'class="active"':''; ?>><a href="<?php echo base_url();?>admin/site-settings">Site Settings (Logo &amp; Title)</a></li>
                         <li <?php echo (in_array("zoho-payments",$cur_arr))?'class="active"':''; ?>><a href="<?php echo base_url();?>admin/zoho-payments">Payments (Razorpay / Zoho)</a></li>
                         <li <?php echo (in_array("language-settings",$cur_arr))?'class="active"':''; ?>><a href="<?php echo base_url();?>admin/language-settings"><?php echo html_escape($this->common->languageTranslator('ltr_language_settings'));?></a></li>
                         <li <?php echo (in_array("email-settings",$cur_arr))?'class="active"':''; ?>><a href="<?php echo base_url();?>admin/email-settings"><?php echo html_escape($this->common->languageTranslator('ltr_email_settings'));?></a></li>
