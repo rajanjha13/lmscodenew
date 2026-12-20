@@ -172,6 +172,10 @@
   .player-wrap .plyr, .player-wrap video, #playerSlot { width: 100% !important; height: 100% !important; border: 0; display: block; position: relative; }
   .player-wrap iframe:not(.plyr__video-embed iframe) { width: 100% !important; height: 100% !important; border: 0; display: block; }
   .player-wrap .plyr__video-embed iframe { pointer-events: none !important; user-select: none !important; }
+  #playerBackdrop { backdrop-filter: none; }
+  .player-wrap .plyr--youtube .plyr__video-embed > .plyr__video-embed__container {
+    position: absolute; inset: 0; padding-bottom: 0; transform: none !important;
+  }
   .yt-locked-frame { pointer-events: none !important; user-select: none !important; }
   .yt-controls-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; background: linear-gradient(transparent, rgba(0,0,0,0.9)); padding: 14px 14px 10px; display: flex; align-items: center; gap: 10px; color: #fff; }
   .yt-controls-bar button { background: rgba(255,255,255,0.14); color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }

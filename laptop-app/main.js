@@ -41,9 +41,7 @@ protocol.registerSchemesAsPrivileged([
 
 // Disable DirectComposition hardware video overlays so Windows setContentProtection never blanks YouTube/video to black, while keeping GPU compositing fast
 app.commandLine.appendSwitch('disable-direct-composition-video-overlays');
-// Hardware (D3D11) video decode + Windows capture-protection can blank the video after a few minutes on some GPUs/drivers.
-// Software decode is slightly heavier on CPU but keeps playback stable and never blacks out.
-app.commandLine.appendSwitch('disable-accelerated-video-decode');
+// Let Chromium select the decoder. DirectComposition overlays stay disabled.
 app.commandLine.appendSwitch('disable-features', 'HardwareMediaKeyHandling,DirectCompositionVideoOverlays,PictureInPicture,DocumentPictureInPictureAPI');
 
 // Persist session cookies across app restarts so students stay logged in.
@@ -218,7 +216,7 @@ function createMainWindow() {
 
     // Electron 28+ new-window handler
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-        if (/youtube\.com|youtu\.be|vimeo\.com/i.test(url)) {
+        if (/youtube(?:-nocookie)?\.com|youtu\.be|vimeo\.com/i.test(url)) {
             return { action: 'deny' };
         }
         if (isAllowedUrl(url)) {
@@ -716,6 +714,7 @@ app.whenReady().then(() => {
         return { ok: true };
     });
 
+    // Keep the legacy LMS header local to LMS requests. Media hosts use the engine default.
     const chromeUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
         + 'AppleWebKit/537.36 (KHTML, like Gecko) '
         + 'Chrome/124.0.0.0 Safari/537.36';
@@ -756,10 +755,10 @@ app.whenReady().then(() => {
         });
 
         ses.webRequest.onBeforeSendHeaders((details, callback) => {
-            details.requestHeaders['User-Agent'] = chromeUA;
             try {
                 const u = new URL(details.url);
                 if (isConfiguredLmsHost(u.hostname)) {
+                    details.requestHeaders['User-Agent'] = chromeUA;
                     details.requestHeaders['X-NexEdu-Client'] = 'electron';
                 } else if (/(^|\.)(youtube\.com|youtube-nocookie\.com)$/i.test(u.hostname)) {
                     delete details.requestHeaders['X-NexEdu-Client'];

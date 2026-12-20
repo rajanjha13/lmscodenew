@@ -1487,53 +1487,35 @@
             : '';
         const resumeAt = resume && Number(resume.start) > 1 ? Math.floor(Number(resume.start)) : 0;
         const startParam = resumeAt > 0 ? `&start=${resumeAt}&autoplay=1` : '';
-        const vqParam = (resume && resume.fromWatchdog) ? '' : '&vq=hd1080';
-        const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0${vqParam}&enablejsapi=1${startParam}${originParam}`;
+        const embedUrl = `https://www.youtube.com/embed/${ytId}?controls=0&disablekb=1&fs=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0&enablejsapi=1${startParam}${originParam}`;
         if (typeof Plyr !== 'undefined') {
-            slot.innerHTML = `
-                <div class="plyr__video-embed" id="appPlyrYt" style="opacity: 0.999; transform: translateZ(0);">
-                    <iframe
-                        src="${embedUrl}"
-                        allowfullscreen
-                        allowtransparency
-                        allow="autoplay; encrypted-media; picture-in-picture"
-                    ></iframe>
-                </div>`;
+            // Plyr creates its own iframe from playerVars. A temporary iframe issues
+            // duplicate requests and its URL parameters are lost during replacement.
+            slot.innerHTML = `<div id="appPlyrYt" data-plyr-provider="youtube" data-plyr-embed-id="${ytId}"></div>`;
+            if (!resume) state.ytRecoveries = [];
             state.plyr = new Plyr('#appPlyrYt', {
                 hideControls: false,
                 ratio: '16:9',
                 controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'settings', 'fullscreen'],
                 fullscreen: { enabled: true, fallback: true, iosNative: true, container: '#playerModal' },
-                settings: ['quality', 'speed'],
-                quality: { default: 1080, options: [1080, 720, 480, 360] },
+                settings: ['speed'],
                 speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] },
                 keyboard: { focused: false, global: false },
                 captions: { active: false, update: false, language: '' },
-                youtube: { noCookie: true, rel: 0, showinfo: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0 },
+                youtube: { start: resumeAt, noCookie: false, rel: 0, showinfo: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0 },
             });
-            let ytQualitySet = Boolean(resume && resume.fromWatchdog);
+            const thisPlyr = state.plyr;
             const disableYtCaptions = () => {
-                if (!state.plyr) return;
-                const yt = state.plyr.embed;
+                if (state.plyr !== thisPlyr) return;
+                const yt = thisPlyr.embed;
                 if (!yt) return;
                 try { if (typeof yt.unloadModule === 'function') { yt.unloadModule('captions'); yt.unloadModule('cc'); } } catch (_) {}
                 try { if (typeof yt.setOption === 'function') { yt.setOption('captions', 'track', {}); yt.setOption('cc', 'track', {}); } } catch (_) {}
             };
-            const applyHdHint = () => {
-                if (ytQualitySet || !state.plyr) return;
-                const yt = state.plyr.embed;
-                if (yt && typeof yt.setPlaybackQuality === 'function') {
-                    const levels = typeof yt.getAvailableQualityLevels === 'function' ? yt.getAvailableQualityLevels() : [];
-                    if (Array.isArray(levels) && levels.length) {
-                        ytQualitySet = true;
-                        const pref = levels.includes('hd1080') ? 'hd1080' : (levels.includes('hd720') ? 'hd720' : levels[0]);
-                        try { yt.setPlaybackQuality(pref); } catch (_) {}
-                    }
-                }
-            };
             state.plyr.on('ready', () => {
+                if (state.plyr !== thisPlyr) return;
                 disableYtCaptions();
-                applyHdHint();
+                slot.querySelector("iframe")?.setAttribute("tabindex", "-1");
                 try {
                     const yt = state.plyr.embed;
                     if (yt && typeof yt.addEventListener === 'function') {
@@ -1547,15 +1529,14 @@
                 setTimeout(disableYtCaptions, 800);
                 setTimeout(disableYtCaptions, 2500);
             });
-            state.plyr.on('playing', () => { disableYtCaptions(); applyHdHint(); });
+            state.plyr.on('playing', disableYtCaptions);
             state.plyr.on('seeked', disableYtCaptions);
 
             // ── SELF-HEALING WATCHDOG ─────────────────────────────────────────────
             // If the YouTube stream freezes / stays buffering / goes blank (time stops
             // advancing while the student has not paused or reached the end), silently
             // re-mount the player at the last position using adaptive quality.
-            const thisPlyr = state.plyr;
-            let wdLastCt = -1;
+            let wdLastCt = 0;
             let wdLastMoveAt = Date.now();
             let wdHasPlayed = false;
             let wdUserPaused = false;
@@ -1585,8 +1566,8 @@
                     wdLastMoveAt = now;
                     return;
                 }
-                if (wdUserPaused) { wdLastMoveAt = now; return; }
-                const limit = !wdHasPlayed ? 20000 : ((now - wdLastSeekAt < 20000) ? 14000 : 10000);
+                if (wdUserPaused && thisPlyr.embed?.getPlayerState?.() !== 3) { wdLastMoveAt = now; return; }
+                const limit = !wdHasPlayed ? 20000 : ((now - wdLastSeekAt < 20000) ? 8000 : 10000);
                 if (now - wdLastMoveAt < limit) return;
                 // Stalled: limit recoveries to 3 per 3 minutes so we never loop forever.
                 state.ytRecoveries = (state.ytRecoveries || []).filter((t) => now - t < 180000);
@@ -1599,11 +1580,11 @@
                 clearInterval(wd);
                 const resumeSpeed = Number(thisPlyr.speed) || 1;
                 showToast('Reconnecting video…', 'ok');
-                mountEmbedPlayer('youtube', rawUrl, { start: ct, speed: resumeSpeed, fromWatchdog: true });
+                mountEmbedPlayer('youtube', rawUrl, { start: ct || (wdHasPlayed ? 0 : resumeAt), speed: resumeSpeed });
             }, 2000);
             state.ytWatchdog = wd;
         } else {
-            slot.innerHTML = `<iframe src="${embedUrl}&autoplay=1" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+            slot.innerHTML = `<iframe class="yt-locked-frame" tabindex="-1" src="${embedUrl}&autoplay=1" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
         }
         setPlayerBadge('Protected Stream', false);
     }
@@ -2554,7 +2535,7 @@
 
     // Keyboard controls for video player (Space/K = Play/Pause, Left/J = -10s, Right/L = +10s, M = Mute, F = Fullscreen)
     document.addEventListener('keydown', (e) => {
-        const modal = document.getElementById('playerModal');
+        const modal = document.getElementById('playerBackdrop');
         if (!modal || !modal.classList.contains('open') || state.isLiveClassOpen) return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (tag === 'input' && e.target.type !== 'range') return;
