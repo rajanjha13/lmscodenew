@@ -356,7 +356,29 @@ function isAllowedUrl(url) {
 // ═════════════════════════════════════════════════════════════════════════════
 //  APP LIFECYCLE
 // ═════════════════════════════════════════════════════════════════════════════
-app.whenReady().then(() => {
+// Keep the version marker separate from student-cache.json (login and progress).
+// Never clear cookies, site storage, saved credentials or offline_lectures here.
+async function refreshBrowserCaches(userData, version, sessions) {
+    const marker = path.join(userData, 'browser-cache-version.txt');
+    try {
+        const previous = await fs.promises.readFile(marker, 'utf8').catch(err => {
+            if (err.code !== 'ENOENT') throw err;
+            return '';
+        });
+        if (previous.trim() === version) return;
+
+        await Promise.all(sessions.map(async ses => {
+            await ses.clearCache();
+            await ses.clearCodeCaches({ urls: [] });
+        }));
+        await fs.promises.writeFile(marker, version, 'utf8');
+    } catch (err) {
+        // Keep the app usable offline and retry on the next launch.
+        console.warn('Browser cache refresh failed:', err.message);
+    }
+}
+
+app.whenReady().then(async () => {
     const appSession = session.fromPartition(APP_PARTITION);
     vault = new OfflineVault(app.getPath('userData'));
 
@@ -670,10 +692,6 @@ app.whenReady().then(() => {
         });
     });
 
-    // Clear HTTP cache on startup to resolve any cached 404s/redirects
-    session.defaultSession.clearCache().catch(() => {});
-    appSession.clearCache().catch(() => {});
-
     // ── Block PrintScreen at OS level (unless testing) ────────────────────────
     if (!cfg.ALLOW_SCREENSHOT_FOR_TESTING) {
         try { globalShortcut.register('PrintScreen', () => {}); } catch (_) {}
@@ -776,8 +794,12 @@ app.whenReady().then(() => {
 
     createSplash();
 
-    // Give splash 800ms to render, then create (hidden) main window
-    setTimeout(createMainWindow, 800);
+    // Render the splash while refreshing both Chromium sessions.
+    await Promise.all([
+        new Promise(resolve => setTimeout(resolve, 800)),
+        refreshBrowserCaches(app.getPath('userData'), app.getVersion(), [session.defaultSession, appSession]),
+    ]);
+    createMainWindow();
 
     app.on('second-instance', () => {
         // If user opens a second copy, focus existing window
