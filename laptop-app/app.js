@@ -7,6 +7,8 @@
     const state = {
         config: { baseUrl: '', appTitle: 'Student App', primaryColor: '#1e3a8a', accentColor: '#2563eb' },
         session: null,
+        authMode: 'login', // login | forgot
+        forgotPrefillEmail: '',
         siteHeroBanners: [],
         heroSlideIdx: 0,
         batches: [],
@@ -397,6 +399,45 @@
         } finally {
             btn.disabled = false;
             btn.textContent = 'Sign In';
+        }
+    }
+
+    async function handleForgotPassword(ev) {
+        ev.preventDefault();
+        const emailEl = document.getElementById('forgotEmail');
+        const errEl = document.getElementById('forgotErr');
+        const okEl = document.getElementById('forgotOk');
+        const btn = document.getElementById('forgotBtn');
+        const email = emailEl ? emailEl.value.trim() : '';
+        errEl.style.display = 'none';
+        okEl.style.display = 'none';
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            errEl.textContent = 'Please enter a valid registered email address.';
+            errEl.style.display = 'block';
+            return;
+        }
+        if (!navigator.onLine) {
+            errEl.textContent = 'Internet connection is required to reset your password.';
+            errEl.style.display = 'block';
+            return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+        try {
+            const res = await api.apiPost('home/reset_password', { email });
+            if (res && (res.status === 'true' || res.status === true || res.status === 1 || res.status === '1')) {
+                okEl.textContent = res.msg || `We've sent a new password to ${email}. Please check your inbox and spam folder.`;
+                okEl.style.display = 'block';
+            } else {
+                errEl.textContent = (res && res.msg) || 'Could not reset password. Please check your email address.';
+                errEl.style.display = 'block';
+            }
+        } catch (err) {
+            errEl.textContent = err.message || 'Could not reach the server. Please try again.';
+            errEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Send New Password';
         }
     }
 
@@ -2274,6 +2315,43 @@
             const savedU = state.savedCreds && state.savedCreds.username ? state.savedCreds.username : '';
             const savedP = state.savedCreds && state.savedCreds.password ? state.savedCreds.password : '';
             const hasSaved = Boolean(savedU);
+            if (state.authMode === 'forgot') {
+                const prefill = state.forgotPrefillEmail || (savedU.includes('@') ? savedU : '');
+                root.innerHTML = `
+                <div class="login-wrap">
+                    <form class="login-card" id="forgotForm">
+                        <div class="login-brand">
+                            <div class="login-logo" style="padding:0;overflow:hidden;"><img src="Assets/app-icon.png" alt="${esc(state.config.appTitle || 'Student App')}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>
+                            <div>
+                                <h1>${esc(state.config.appTitle || 'Student App')}</h1>
+                                <p>Reset Your Password</p>
+                            </div>
+                        </div>
+                        <p class="auth-helper">Enter your registered email address and we'll send you a new password to sign in.</p>
+                        <div class="login-err" id="forgotErr"></div>
+                        <div class="login-ok" id="forgotOk"></div>
+                        <div class="fld">
+                            <label for="forgotEmail">Registered Email</label>
+                            <input type="email" id="forgotEmail" value="${esc(prefill)}" placeholder="Enter your registered email" required />
+                        </div>
+                        <button type="submit" class="btn-primary-full" id="forgotBtn">Send New Password</button>
+                        <div class="auth-back-row">
+                            <button type="button" class="auth-back-btn" id="backToLoginBtn">&larr; Back to Sign In</button>
+                        </div>
+                    </form>
+                </div>`;
+                document.getElementById('forgotForm').addEventListener('submit', handleForgotPassword);
+                const backBtn = document.getElementById('backToLoginBtn');
+                if (backBtn) {
+                    backBtn.onclick = () => {
+                        state.authMode = 'login';
+                        render();
+                    };
+                }
+                const emailInput = document.getElementById('forgotEmail');
+                if (emailInput) emailInput.focus();
+                return;
+            }
             root.innerHTML = `
             <div class="login-wrap">
                 <form class="login-card" id="loginForm">
@@ -2290,7 +2368,10 @@
                         <input type="text" id="loginUser" value="${esc(savedU)}" placeholder="Enrollment ID or email" required />
                     </div>
                     <div class="fld">
-                        <label>Password</label>
+                        <div class="fld-label-row">
+                            <label for="loginPass">Password</label>
+                            <button type="button" class="forgot-pass-link" id="forgotPassBtn">Forgot password?</button>
+                        </div>
                         <div class="pass-wrap">
                             <input type="password" id="loginPass" value="${esc(savedP)}" placeholder="Enter password" required />
                             <button type="button" class="pass-toggle" id="loginPassToggle">Show</button>
@@ -2307,6 +2388,15 @@
                 </form>
             </div>`;
             document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            const forgotPassBtn = document.getElementById('forgotPassBtn');
+            if (forgotPassBtn) {
+                forgotPassBtn.onclick = () => {
+                    const userVal = (document.getElementById('loginUser')?.value || '').trim();
+                    state.forgotPrefillEmail = userVal.includes('@') ? userVal : '';
+                    state.authMode = 'forgot';
+                    render();
+                };
+            }
             const passToggle = document.getElementById('loginPassToggle');
             const passInput = document.getElementById('loginPass');
             if (passToggle && passInput) {
