@@ -415,11 +415,20 @@
 
 						<div class="wb-panel">
 							<div class="wb-panel-head">
-								<div><h4 class="wb-panel-title"><i class="fab fa-google text-primary"></i> Google Reviews Integration</h4><p class="wb-panel-sub">Paste your Featurable Widget ID and/or Google Reviews page link for live Google review cards.</p></div>
+								<div><h4 class="wb-panel-title"><i class="fab fa-google text-primary"></i> Google Reviews Integration</h4><p class="wb-panel-sub">Use either a free <strong>Featurable Widget ID</strong> OR your <strong>Google Places API Key + Place ID</strong>. Click <strong>Save Changes</strong> first, then <strong>Refresh Cache</strong> to pull new reviews.</p></div>
 								<button type="button" class="btn btn-warning btn-sm" id="wb-refresh-google-btn"><i class="fas fa-sync-alt mr-1"></i> Refresh Cache</button>
 							</div>
 							<div class="wb-grid">
-								<?php foreach (array('google_reviews_enabled','featurable_widget_id','google_reviews_heading','contact_google_reviews_url','google_reviews_subheading') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'google_reviews_subheading'); ?>
+								<?php foreach (array('google_reviews_enabled','featurable_widget_id','google_places_api_key','google_place_id','google_reviews_min_stars','google_reviews_heading','contact_google_reviews_url','google_reviews_subheading') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'google_reviews_subheading'); ?>
+							</div>
+							<?php
+								$this->load->helper('google_reviews');
+								$gr_cached = function_exists('google_reviews_cache_read') ? google_reviews_cache_read() : null;
+								$gr_count = (is_array($gr_cached) && isset($gr_cached['reviews']) && is_array($gr_cached['reviews'])) ? count($gr_cached['reviews']) : 0;
+								$gr_at = (is_array($gr_cached) && !empty($gr_cached['cached_at'])) ? $gr_cached['cached_at'] : 'Never';
+							?>
+							<div class="hint" id="wb-google-cache-status" style="margin-top:10px;">
+								Current cache: <strong><?php echo (int) $gr_count; ?> review(s)</strong> · Last refreshed: <strong><?php echo html_escape($gr_at); ?></strong>
 							</div>
 						</div>
 
@@ -936,10 +945,29 @@
 	if (grBtn) {
 		grBtn.addEventListener('click', function () {
 			grBtn.disabled = true;
-			fetch('<?php echo base_url('ajaxcall/website_builder_refresh_google_reviews'); ?>', { method: 'POST', credentials: 'same-origin' })
-			.then(function (r) { return r.json(); }).then(function (j) {
+			var origHtml = grBtn.innerHTML;
+			grBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Refreshing...';
+			var fd = new FormData();
+			fd.append('<?php echo $this->security->get_csrf_token_name(); ?>', '<?php echo $this->security->get_csrf_hash(); ?>');
+			fetch('<?php echo base_url('ajaxcall/website_builder_refresh_google_reviews'); ?>', { method: 'POST', body: fd, credentials: 'same-origin' })
+			.then(function (r) {
+				return r.text().then(function (text) {
+					var j = null; try { j = JSON.parse(text); } catch (e) {}
+					if (!r.ok && !j) throw new Error('Server error (' + r.status + '). Save changes first or check session.');
+					return j;
+				});
+			}).then(function (j) {
 				toast((j && j.msg) || 'Refreshed.', !(j && j.status === '1'));
-			}).finally(function () { grBtn.disabled = false; });
+				if (j && j.status === '1') {
+					var st = document.getElementById('wb-google-cache-status');
+					if (st) st.innerHTML = 'Current cache: <strong>' + (j.count || 0) + ' review(s)</strong> · Last refreshed: <strong>' + (j.cached_at || 'Just now') + '</strong>';
+				}
+			}).catch(function (err) {
+				toast((err && err.message) || 'Could not refresh Google reviews.', true);
+			}).finally(function () {
+				grBtn.disabled = false;
+				grBtn.innerHTML = origHtml;
+			});
 		});
 	}
 })();

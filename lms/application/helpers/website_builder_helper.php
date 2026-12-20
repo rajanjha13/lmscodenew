@@ -943,6 +943,7 @@ if (!function_exists('wb_grouped_fields')) {
                 'popup_enabled', 'popup_once_per_session', 'popup_image',
                 'popup_title', 'popup_body', 'popup_cta_label', 'popup_cta_href',
                 'google_reviews_enabled', 'featurable_widget_id',
+                'google_places_api_key', 'google_place_id', 'google_reviews_min_stars',
                 'google_reviews_heading', 'google_reviews_subheading', 'contact_google_reviews_url',
                 'manual_review_1_name', 'manual_review_1_role', 'manual_review_1_rating', 'manual_review_1_text',
                 'manual_review_2_name', 'manual_review_2_role', 'manual_review_2_rating', 'manual_review_2_text',
