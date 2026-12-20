@@ -133,9 +133,41 @@ if (!function_exists('google_reviews_fetch_new_api')) {
     }
 }
 
+if (!function_exists('google_reviews_merge_dedup')) {
+    /**
+     * Merge review lists without duplicates (keyed by author + text snippet),
+     * sort newest-first, and cap at $limit (default 10).
+     */
+    function google_reviews_merge_dedup(array $lists, $limit = 10)
+    {
+        $seen = array();
+        $merged = array();
+        foreach ($lists as $list) {
+            if (!is_array($list)) continue;
+            foreach ($list as $rv) {
+                if (!is_array($rv)) continue;
+                $text = isset($rv['text']) ? trim((string) $rv['text']) : '';
+                if ($text === '') continue;
+                $author = strtolower(trim((string) (isset($rv['author_name']) ? $rv['author_name'] : '')));
+                $key = md5($author . '|' . strtolower(substr($text, 0, 80)));
+                if (isset($seen[$key])) continue;
+                $seen[$key] = true;
+                $merged[] = $rv;
+            }
+        }
+        usort($merged, function ($a, $b) {
+            $ta = !empty($a['time_iso']) ? @strtotime($a['time_iso']) : 0;
+            $tb = !empty($b['time_iso']) ? @strtotime($b['time_iso']) : 0;
+            return $tb <=> $ta;
+        });
+        return array_slice($merged, 0, max(1, (int) $limit));
+    }
+}
+
 if (!function_exists('google_reviews_fetch_remote')) {
     /**
-     * Hit the Places API (Legacy first, automatic fallback to Places API (New)) and return a normalised payload.
+     * Hit the Places API (Legacy newest + most_relevant to gather up to 10 unique reviews,
+     * with automatic fallback to Places API (New)).
      */
     function google_reviews_fetch_remote($api_key, $place_id, $min_stars = 0)
     {
@@ -145,13 +177,14 @@ if (!function_exists('google_reviews_fetch_remote')) {
             return array('error' => 'Missing API key or Place ID.');
         }
 
-        $url = 'https://maps.googleapis.com/maps/api/place/details/json'
-             . '?place_id=' . urlencode($place_id)
-             . '&fields=' . urlencode('name,rating,user_ratings_total,reviews,url')
-             . '&reviews_sort=newest'
-             . '&key=' . urlencode($api_key);
+        // Google caps Places API at 5 reviews per request; fetching both `newest`
+        // and `most_relevant` yields up to ~8–10 unique real reviews per refresh.
+        $baseUrl = 'https://maps.googleapis.com/maps/api/place/details/json'
+                 . '?place_id=' . urlencode($place_id)
+                 . '&fields=' . urlencode('name,rating,user_ratings_total,reviews,url')
+                 . '&key=' . urlencode($api_key);
 
-        $body = google_reviews_http_get($url);
+        $body = google_reviews_http_get($baseUrl . '&reviews_sort=newest');
         if ($body === false) {
             return google_reviews_fetch_new_api($api_key, $place_id, $min_stars);
         }
@@ -169,6 +202,17 @@ if (!function_exists('google_reviews_fetch_remote')) {
             return array('error' => 'Google: ' . $msg);
         }
         $r = isset($j['result']) && is_array($j['result']) ? $j['result'] : array();
+
+        // Second call with `most_relevant` to collect additional unique reviews beyond the 5 newest.
+        $rawList = (!empty($r['reviews']) && is_array($r['reviews'])) ? $r['reviews'] : array();
+        $bodyRel = google_reviews_http_get($baseUrl . '&reviews_sort=most_relevant');
+        if ($bodyRel !== false) {
+            $jRel = json_decode($bodyRel, true);
+            if (is_array($jRel) && isset($jRel['status']) && $jRel['status'] === 'OK' && !empty($jRel['result']['reviews']) && is_array($jRel['result']['reviews'])) {
+                $rawList = array_merge($rawList, $jRel['result']['reviews']);
+            }
+        }
+        $r['reviews'] = $rawList;
 
         $min = (int) $min_stars;
         $reviews     = array();
@@ -202,9 +246,12 @@ if (!function_exists('google_reviews_fetch_remote')) {
             }
         }
 
+        // Deduplicate & cap at 10 unique reviews (newest first).
+        $all_reviews = google_reviews_merge_dedup(array($all_reviews), 10);
+        $reviews     = google_reviews_merge_dedup(array($reviews), 10);
+
         // Fallback: if the star-rating filter removed ALL text reviews, show
-        // all text reviews regardless of rating. This prevents an empty section
-        // when the 5 most-recent Google reviews happen to be below the threshold.
+        // all text reviews regardless of rating.
         if (empty($reviews) && !empty($all_reviews)) {
             $reviews = $all_reviews;
         }
@@ -372,6 +419,25 @@ if (!function_exists('google_reviews_resolve')) {
                 'rating'  => 0.0, 'total' => 0, 'reviews' => array(),
                 'place_url' => '', 'place_name' => '',
             );
+        }
+        // Preserve previously cached unique reviews alongside newly fetched ones, capped at 10.
+        if (is_array($cached) && !empty($cached['reviews']) && !empty($fresh['reviews'])) {
+            $samePlace = empty($cached['place_name']) || empty($fresh['place_name']) || $cached['place_name'] === $fresh['place_name'];
+            if ($samePlace) {
+                $combined = google_reviews_merge_dedup(array($fresh['reviews'], $cached['reviews']), 10);
+                if ($min_stars > 0) {
+                    $filtered = array_values(array_filter($combined, function ($rv) use ($min_stars) {
+                        return (int) (isset($rv['rating']) ? $rv['rating'] : 0) >= $min_stars;
+                    }));
+                    $fresh['reviews'] = !empty($filtered) ? $filtered : $combined;
+                } else {
+                    $fresh['reviews'] = $combined;
+                }
+                $fresh['shown_count'] = count($fresh['reviews']);
+            }
+        } elseif (!empty($fresh['reviews'])) {
+            $fresh['reviews'] = array_slice($fresh['reviews'], 0, 10);
+            $fresh['shown_count'] = count($fresh['reviews']);
         }
         google_reviews_cache_write($fresh);
         $fresh['enabled']   = true;

@@ -36,7 +36,7 @@ type FeaturablePayload = {
 function normaliseFeaturable(payload: FeaturablePayload, current: GoogleReviewsBlock): GoogleReviewsBlock {
   const reviews: GoogleReview[] = (Array.isArray(payload.reviews) ? payload.reviews : [])
     .filter((review) => typeof review?.comment === 'string' && review.comment.trim() !== '')
-    .slice(0, 15)
+    .slice(0, 10)
     .map((review) => ({
       author_name: review.reviewer?.displayName?.trim() || 'Google user',
       author_url: '',
