@@ -15,4 +15,5 @@ RUN (php -m | grep -qi '^redis$' || docker-php-ext-enable redis || true) \
     } > /usr/local/etc/php/conf.d/99-opcache.ini
 
 COPY . /app
-RUN chown -R application:application /app
+RUN mkdir -p /app/application/cache /app/application/logs /app/uploads \
+    && chown -R application:application /app
