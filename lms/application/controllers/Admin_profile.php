@@ -1354,10 +1354,17 @@ class Admin_profile extends CI_Controller {
 		$data['homework'] = $this->db_model->countAll('homeworks',array('admin_id'=>$this->session->userdata('uid'),'batch_id'=>$selected_batch_id),'','',array('date',$like));
 		
 		$data['attendance'] = $this->db_model->countAll('attendance',array('student_id'=>$id,'batch_id'=>$selected_batch_id),'','',array('date',$like));
-		$total_att_q = $this->db_model->custom_slect_query("SELECT COUNT(DISTINCT date) as numrows FROM attendance WHERE admin_id = '".$this->session->userdata('uid')."' AND batch_id = '".$selected_batch_id."' AND date LIKE '%".$like."%' ESCAPE '!'");
+		$total_att_q = $this->db_model->custom_slect_query(
+			"SELECT COUNT(DISTINCT date) as numrows FROM attendance WHERE admin_id = ? AND batch_id = ? AND date LIKE ? ESCAPE '!'",
+			array((int) $this->session->userdata('uid'), (int) $selected_batch_id, '%' . $this->db->escape_like_str($like) . '%')
+		);
 		$data['total_attendance'] = isset($total_att_q[0]['numrows']) ? $total_att_q[0]['numrows'] : 0;
 		
-		$data['practice_result'] = $this->db_model->custom_slect_query(" SELECT COUNT(*) AS `numrows` FROM ( SELECT practice_result.id FROM `practice_result` JOIN `exams` ON `exams`.`id`=`practice_result`.`paper_id` WHERE `practice_result`.`admin_id` = '".$this->session->userdata('uid')."' AND `student_id` = '".$id."' AND date(added_at) LIKE '%".$like."%' ESCAPE '!' GROUP BY `paper_id` ) a")[0]['numrows'];
+		$pr_q = $this->db_model->custom_slect_query(
+			"SELECT COUNT(*) AS `numrows` FROM ( SELECT practice_result.id FROM `practice_result` JOIN `exams` ON `exams`.`id`=`practice_result`.`paper_id` WHERE `practice_result`.`admin_id` = ? AND `student_id` = ? AND date(added_at) LIKE ? ESCAPE '!' GROUP BY `paper_id` ) a",
+			array((int) $this->session->userdata('uid'), (int) $id, '%' . $this->db->escape_like_str($like) . '%')
+		);
+		$data['practice_result'] = isset($pr_q[0]['numrows']) ? $pr_q[0]['numrows'] : 0;
 	
 		$data['total_practice_test'] = $this->db_model->countAll('exams',array('admin_id'=>$this->session->userdata('uid'),'batch_id'=>$selected_batch_id,'type'=>2),'','',array('date(added_at)',$like));
 		

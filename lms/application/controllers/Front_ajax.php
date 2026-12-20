@@ -766,6 +766,11 @@ class Front_ajax extends CI_Controller {
         
     // }
 function change_student_status(){
+        if((int) $this->session->userdata('role') !== 1){
+            http_response_code(403);
+            echo '0';
+            return;
+        }
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             if(!empty($this->input->post('id',false))){
                 $res = $this->db_model->update_data_limit('students use index (id)',$this->security->xss_clean(array('login_status'=>0)),array('id'=>$this->input->post('id',TRUE)),1);
@@ -926,6 +931,11 @@ function change_student_status(){
 	}
 	
     function site_settings(){
+        if((int) $this->session->userdata('role') !== 1){
+            http_response_code(403);
+            echo json_encode(array('status'=>'0','msg'=>'Unauthorized'));
+            return;
+        }
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             if(!empty($this->input->post('site_title',false))){
                 /* Strip any inline HTML but DO NOT html_escape — otherwise plain
@@ -999,6 +1009,11 @@ function change_student_status(){
     }
 	
 	function payment_settings(){
+        if((int) $this->session->userdata('role') !== 1){
+            http_response_code(403);
+            echo json_encode(array('status'=>'0','msg'=>'Unauthorized'));
+            return;
+        }
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             $this->load->helper('storefront');
             storefront_ensure_schema($this);
@@ -1221,6 +1236,11 @@ function change_student_status(){
         } 
     }
     function language_settings(){
+        if((int) $this->session->userdata('role') !== 1){
+            http_response_code(403);
+            echo json_encode(array('status'=>'0','msg'=>'Unauthorized'));
+            return;
+        }
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             if(!empty($this->input->post('language_type',false))){
                 $data_arr = html_escape(html_purify($this->input->post(NULL, false)));
@@ -1243,6 +1263,11 @@ function change_student_status(){
         } 
     }
     function contact_settings(){
+        if((int) $this->session->userdata('role') !== 1){
+            http_response_code(403);
+            echo json_encode(array('status'=>'0','msg'=>'Unauthorized'));
+            return;
+        }
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             if(!empty($this->input->post('address',false))){
                 $data_arr = html_escape(html_purify($this->input->post(NULL, false)));
@@ -1262,6 +1287,11 @@ function change_student_status(){
     }
 
     function facility_settings(){
+        if((int) $this->session->userdata('role') !== 1){
+            http_response_code(403);
+            echo json_encode(array('status'=>'0','msg'=>'Unauthorized'));
+            return;
+        }
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             if(!empty($this->input->post('faci_heading',false))){
                 $data_arr = html_escape(html_purify($this->input->post(NULL, false)));
@@ -1475,12 +1505,12 @@ function change_student_status(){
         } 
     }
 
-    function upload_media($noOfImg,$files,$path,$file,$prevslide = []){
+    private function upload_media($noOfImg,$files,$path,$file,$prevslide = []){
         
         if($noOfImg == 'single'){
             $config['upload_path'] = $path;
-			$config['allowed_types'] = 'jpeg|jpg|png|gif|SVG|svg';
-            $config['max_size']    = '0';
+			$config['allowed_types'] = 'jpeg|jpg|png|gif|ico|webp';
+            $config['max_size']    = '10240';
             $filename = '';		
             $this->load->library('upload', $config);
             if(!empty($_FILES[$file]['name'])){
@@ -1514,7 +1544,7 @@ function change_student_status(){
             
                     $config['upload_path'] = $path; 
                     $config['allowed_types'] = 'jpg|jpeg|png|docx|doc|pdf';
-                    $config['max_size'] = '0';
+                    $config['max_size'] = '20480';
             
                     $this->load->library('upload',$config); 
                 
@@ -1536,6 +1566,11 @@ function change_student_status(){
     }
 
     function timezone_settings(){
+        if((int) $this->session->userdata('role') !== 1){
+            http_response_code(403);
+            echo json_encode(array('status'=>'0','msg'=>'Unauthorized'));
+            return;
+        }
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             if(!empty($this->input->post('timezone',false))){
                 $data_arr = $this->input->post(NULL, TRUE);
@@ -1745,7 +1780,7 @@ function change_student_status(){
 				$data_arr['password'] = nex_hash_password($password);
 				$data_arr['admission_date'] = date('Y-m-d');
 				$data_arr['image']='student_img.png';
-				$data_arr['contact_no']= $prevRecd[0]['mobile'];
+				$data_arr['contact_no']= $mobile;
 				$data_arr['login_status']= 0;
 				$data_arr['last_login_app']= date("Y-m-d H:i:s");
 				 

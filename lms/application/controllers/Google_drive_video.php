@@ -243,7 +243,7 @@ class Google_drive_video extends CI_Controller
             header('Accept-Ranges: bytes', true);
             header('Content-Disposition: inline; filename="document.pdf"', true);
             header('Cache-Control: private, no-store', true);
-            header('Access-Control-Allow-Origin: *', true);
+            $this->_sendStreamCorsHeader();
             header('Access-Control-Expose-Headers: Content-Range, Accept-Ranges, Content-Length', true);
             return;
         }
@@ -311,10 +311,29 @@ class Google_drive_video extends CI_Controller
         header('Accept-Ranges: bytes', true);
         header('Content-Disposition: inline; filename="document.pdf"', true);
         header('Cache-Control: private, no-store', true);
-        header('Access-Control-Allow-Origin: *', true);
+        $this->_sendStreamCorsHeader();
         header('Access-Control-Expose-Headers: Content-Range, Accept-Ranges, Content-Length', true);
         curl_exec($ch);
         curl_close($ch);
+    }
+
+    private function _sendStreamCorsHeader()
+    {
+        $origin = isset($_SERVER['HTTP_ORIGIN']) ? trim((string) $_SERVER['HTTP_ORIGIN']) : '';
+        if ($origin === '') return;
+        $originHost = strtolower((string) parse_url($origin, PHP_URL_HOST));
+        $baseHost   = strtolower((string) parse_url(base_url(), PHP_URL_HOST));
+        $allowed    = ($originHost !== '' && ($originHost === $baseHost || $originHost === 'localhost' || $originHost === '127.0.0.1'));
+        if (!$allowed && $baseHost !== '' && $originHost !== '') {
+            $rootHost = implode('.', array_slice(explode('.', $baseHost), -2));
+            if (strpos($rootHost, '.') !== false && ($originHost === $rootHost || substr($originHost, -strlen('.' . $rootHost)) === '.' . $rootHost)) {
+                $allowed = true;
+            }
+        }
+        if ($allowed) {
+            header('Access-Control-Allow-Origin: ' . $origin, true);
+            header('Vary: Origin', true);
+        }
     }
 
     /**

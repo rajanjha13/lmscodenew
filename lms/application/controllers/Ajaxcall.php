@@ -10151,6 +10151,11 @@ public function push_notification_android($batch_id='', $title='', $where='', $s
         }
         
         function edit_email_setting(){
+        if((int) $this->session->userdata('role') !== 1){
+            http_response_code(403);
+            echo json_encode(array('status'=>0,'msg'=>'Unauthorized'));
+            return;
+        }
         if(isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')){
             
 				if(!empty($this->input->post('server_type',TRUE))){

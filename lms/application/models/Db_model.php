@@ -180,8 +180,12 @@ class Db_model extends CI_Model {
 			}
 		}
 
-		return $this->db->get()->result_array();
-		die();
+		$q = $this->db->get();
+		if (!$q) {
+			log_message('error', 'Db_model::select_data query failed: ' . $this->db->error()['message']);
+			return array();
+		}
+		return $q->result_array();
 	}
 	
 	# function for insert data in database  
@@ -312,8 +316,8 @@ class Db_model extends CI_Model {
 			$this->db->insert('check_query_hit' ,  $checkCond);
 			$this->db->insert_id();
 		}else{
-			$chkId = $check[0]['id'];
-			DB()->query("update check_query_hit set check_count = check_count+1 where id = '$chkId'");
+			$chkId = (int) $check[0]['id'];
+			$this->db->query('UPDATE check_query_hit SET check_count = check_count + 1 WHERE id = ?', array($chkId));
 		}
 	}
 	
@@ -325,8 +329,12 @@ class Db_model extends CI_Model {
 		if(!empty($wherein))
 			$this->db->where_in($wherein[0],explode(',',$wherein[1]));
 		
-		return $this->db->get()->result_array();
-		die();
+		$q = $this->db->get();
+		if (!$q) {
+			log_message('error', 'Db_model::select_track query failed: ' . $this->db->error()['message']);
+			return array();
+		}
+		return $q->result_array();
 	}
 
 	function select_in_array($field='', $table='', $where='', $whereArr='', $whereArrColmn='', $like='', $join_array='', $group=''){
@@ -353,20 +361,27 @@ class Db_model extends CI_Model {
 				}
 			} 
 		}	
-		return $this->db->get()->result_array();
-		die();
+		$q = $this->db->get();
+		if (!$q) {
+			log_message('error', 'Db_model::select_in_array query failed: ' . $this->db->error()['message']);
+			return array();
+		}
+		return $q->result_array();
 	}
 	
 	# function for run custom query  
 	function custom_query($query){
 		return $this->db->query($query);
-		$this->db->insert_id();
-		die();
 	}
 	
 	# function for run custom select query  
-	function custom_slect_query($query){
-		return $this->db->query($query)->result_array();
+	function custom_slect_query($query, $binds = false){
+		$q = ($binds !== false) ? $this->db->query($query, $binds) : $this->db->query($query);
+		if (!$q) {
+			log_message('error', 'Db_model::custom_slect_query failed: ' . $this->db->error()['message']);
+			return array();
+		}
+		return $q->result_array();
 	}
 
 	public function countAll($tbl_name,$where='',$like='',$where1='',$likes='',$join_array='',$group='',$or_like='',$where_in=''){

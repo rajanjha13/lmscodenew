@@ -15,43 +15,54 @@ class SubjectAjax extends Ajaxcall {
       try {
         if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && ($_SERVER['HTTP_X_REQUESTED_WITH'] == 'XMLHttpRequest')) {
             if (!empty($this->input->post('subject', TRUE))) {
-                $subject = $this->input->post('subject', TRUE);
+                $subject = (int) $this->input->post('subject', TRUE);
+                if ($subject <= 0) {
+                    echo json_encode(array('status' => 0, 'data' => array()));
+                    return;
+                }
                 $chapterData = array();
 
                 if (!empty($this->input->post('batch_id', TRUE))) {
                     if (is_array($this->input->post('batch_id'))) {
-                        $batch_id_array = $this->input->post('batch_id', TRUE);
+                        $batch_id_array = array_values(array_filter(array_map('intval', $this->input->post('batch_id', TRUE))));
+                        if (empty($batch_id_array)) {
+                            echo json_encode(array('status' => 0, 'data' => array()));
+                            return;
+                        }
                         $batch_id = implode(', ', $batch_id_array);
                         
                         if (count($batch_id_array) > 1) {
-                            $chaData = $this->db_model->custom_slect_query("SELECT `id`,`chapter` FROM batch_subjects use index (id) WHERE `batch_id` in($batch_id) AND `subject_id`=$subject ORDER BY `id` DESC");
+                            $chaData = $this->db_model->custom_slect_query("SELECT `id`,`chapter` FROM batch_subjects WHERE `batch_id` IN ($batch_id) AND `subject_id` = ? ORDER BY `id` DESC", array($subject));
                             $chapterArray = array();
                             foreach ($chaData as $key => $value) {
-                                $chapterArray[] = json_decode($value['chapter'], true);
+                                $decoded = json_decode($value['chapter'], true);
+                                if (is_array($decoded)) $chapterArray[] = array_map('intval', $decoded);
                             }
-                            $a_diff = call_user_func_array('array_intersect', $chapterArray);
+                            $a_diff = !empty($chapterArray) ? call_user_func_array('array_intersect', $chapterArray) : array();
                             if (!empty($a_diff)) {
-                                $chapterData = $this->db_model->select_data('id,chapter_name,no_of_questions', 'chapters use index (id)', array('subject_id' => $subject), '', array('id', 'desc'), '', '', '', '', array('id', implode(',', $a_diff)));
+                                $chapterData = $this->db_model->select_data('id,chapter_name,no_of_questions', 'chapters', array('subject_id' => $subject), '', array('id', 'desc'), '', '', '', '', array('id', implode(',', $a_diff)));
                             }
                         } else {
-                            $chaData = $this->db_model->custom_slect_query("SELECT `id`,`chapter` FROM batch_subjects use index (id) WHERE `batch_id` in($batch_id) AND `subject_id`=$subject ORDER BY `id` DESC");
+                            $chaData = $this->db_model->custom_slect_query("SELECT `id`,`chapter` FROM batch_subjects WHERE `batch_id` IN ($batch_id) AND `subject_id` = ? ORDER BY `id` DESC", array($subject));
                             if (!empty($chaData)) {
                                 $chaData = current($chaData);
                                 $chapterArray = json_decode($chaData['chapter'], true);
-                                if (!empty($chapterArray)) {
-                                    $chapterData = $this->db_model->select_data('id,chapter_name,no_of_questions', 'chapters use index (id)', array('subject_id' => $subject), '', array('id', 'desc'), '', '', '', '', array('id', implode(',', $chapterArray)));
+                                if (!empty($chapterArray) && is_array($chapterArray)) {
+                                    $chapterArray = array_map('intval', $chapterArray);
+                                    $chapterData = $this->db_model->select_data('id,chapter_name,no_of_questions', 'chapters', array('subject_id' => $subject), '', array('id', 'desc'), '', '', '', '', array('id', implode(',', $chapterArray)));
                                 }
                             }
                         }
                     } else {
                         // Batch ID is not an array
-                        $batch_id = $this->input->post('batch_id', TRUE);
-                        $chaData = $this->db_model->custom_slect_query("SELECT `id`,`chapter` FROM batch_subjects use index (id) WHERE `batch_id` = $batch_id AND `subject_id`=$subject ORDER BY `id` DESC");
+                        $batch_id = (int) $this->input->post('batch_id', TRUE);
+                        $chaData = $this->db_model->custom_slect_query("SELECT `id`,`chapter` FROM batch_subjects WHERE `batch_id` = ? AND `subject_id` = ? ORDER BY `id` DESC", array($batch_id, $subject));
                         if (!empty($chaData)) {
                             $chaData = current($chaData);
                             $chapterArray = json_decode($chaData['chapter'], true);
-                            if (!empty($chapterArray)) {
-                                $chapterData = $this->db_model->select_data('id,chapter_name,no_of_questions', 'chapters use index (id)', array('subject_id' => $subject), '', array('id', 'desc'), '', '', '', '', array('id', implode(',', $chapterArray)));
+                            if (!empty($chapterArray) && is_array($chapterArray)) {
+                                $chapterArray = array_map('intval', $chapterArray);
+                                $chapterData = $this->db_model->select_data('id,chapter_name,no_of_questions', 'chapters', array('subject_id' => $subject), '', array('id', 'desc'), '', '', '', '', array('id', implode(',', $chapterArray)));
                             }
                         }
                     }

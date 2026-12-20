@@ -223,7 +223,8 @@
  
             // initialize a new curl object
             $curl = curl_init($url);
-            curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+            curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
  
             curl_setopt($curl, CURLOPT_RETURNTRANSFER, TRUE);
             switch(strtoupper($method)) {

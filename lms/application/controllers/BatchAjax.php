@@ -1018,7 +1018,7 @@ class BatchAjax extends Ajaxcall {
        	$uid = $this->session->userdata('uid');
 		$batch_id = $post['id'];
 		$batch_id_like = '"'.$post['id'].'"';
-		$data['batch_details'] = $this->db_model->custom_slect_query("sudent_batchs.student_id,batches.*  FROM `sudent_batchs` JOIN `batches` ON `batches`.`id`=`sudent_batchs`.`batch_id` WHERE `sudent_batchs`.`student_id` = '".$uid."' ");
+		$data['batch_details'] = $this->db_model->custom_slect_query("SELECT sudent_batchs.student_id, batches.* FROM `sudent_batchs` JOIN `batches` ON `batches`.`id` = `sudent_batchs`.`batch_id` WHERE `sudent_batchs`.`student_id` = ?", array((int) $uid));
 		// $data['batch_details'] = $this->db_model->select_data('*', 'sudent_batchs',array('student_id' => $uid));
         $data['total_mock_test']=$this->db_model->countAll('exams use index (id)',array('admin_id'=>$admin_id,'status'=>1,'type'=>1,'mock_sheduled_date'=>date('Y-m-d'),'batch_id'=>$batch_id));
         $data['upcoming_mock_test']=$this->db_model->countAll('exams use index (id)',array('admin_id'=>$admin_id,'status'=>1,'type'=>1,'mock_sheduled_date >'=>date('Y-m-d'),'batch_id'=>$batch_id));

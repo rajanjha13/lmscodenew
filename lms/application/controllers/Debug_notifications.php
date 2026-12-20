@@ -12,6 +12,11 @@ class Debug_notifications extends CI_Controller{
      * URL: debug_notifications/status?admin_id=YOUR_ADMIN_ID
      */
     public function status() {
+        // Security: restrict diagnostic endpoint to CLI or authenticated Admin (role 1).
+        if (!$this->input->is_cli_request() && (int) $this->session->userdata('role') !== 1) {
+            show_404();
+            return;
+        }
         $admin_id = $this->input->get('admin_id');
         
         if (empty($admin_id)) {
@@ -61,7 +66,7 @@ class Debug_notifications extends CI_Controller{
             ),
             'onesignal' => array(
                 'test_connection_result' => $onesignal_test,
-                'app_id' => 'e1e045fd-2a7e-4419-aaba-935967a21d29'
+                'app_id' => getenv('ONESIGNAL_APP_ID') ? 'configured' : 'unset'
             ),
             'log_tail' => $last_log_content
         );

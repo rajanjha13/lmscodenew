@@ -1069,11 +1069,18 @@ class Student_profile extends CI_Controller {
 		$data['homework'] = $this->db_model->countAll('homeworks',array('admin_id'=>$this->session->userdata('admin_id'),'batch_id'=>$this->session->userdata('batch_id')),'','',array('date',$like));
 		
 		$data['attendance'] = $this->db_model->countAll('attendance',array('student_id'=>$this->session->userdata('uid'),'batch_id'=>$this->session->userdata('batch_id')),'','',array('date',$like));
-		$total_att_q = $this->db_model->custom_slect_query("SELECT COUNT(DISTINCT date) as numrows FROM attendance WHERE admin_id = '".$this->session->userdata('admin_id')."' AND batch_id = '".$this->session->userdata('batch_id')."' AND date LIKE '%".$like."%' ESCAPE '!'");
+		$total_att_q = $this->db_model->custom_slect_query(
+			"SELECT COUNT(DISTINCT date) as numrows FROM attendance WHERE admin_id = ? AND batch_id = ? AND date LIKE ? ESCAPE '!'",
+			array((int) $this->session->userdata('admin_id'), (int) $this->session->userdata('batch_id'), '%' . $this->db->escape_like_str($like) . '%')
+		);
 		$data['total_attendance'] = isset($total_att_q[0]['numrows']) ? $total_att_q[0]['numrows'] : 0;
 		
 		$data['total_extra_class'] = $this->db_model->countAll('extra_classes','',array('batch_id'=>$like_batch_id),'',array('date',$like));
-	    $data['practice_result'] = $this->db_model->custom_slect_query("SELECT COUNT(*) AS `numrows` FROM ( SELECT practice_result.id FROM `practice_result` JOIN `exams` ON `exams`.`id`=`practice_result`.`paper_id` WHERE `practice_result`.`admin_id` = '".$this->session->userdata('admin_id')."' AND `student_id` = '".$this->session->userdata('uid')."' AND date(added_at) LIKE '%".$like."%' ESCAPE '!' GROUP BY `paper_id` ) a")[0]['numrows'];
+	    $pr_q = $this->db_model->custom_slect_query(
+			"SELECT COUNT(*) AS `numrows` FROM ( SELECT practice_result.id FROM `practice_result` JOIN `exams` ON `exams`.`id`=`practice_result`.`paper_id` WHERE `practice_result`.`admin_id` = ? AND `student_id` = ? AND date(added_at) LIKE ? ESCAPE '!' GROUP BY `paper_id` ) a",
+			array((int) $this->session->userdata('admin_id'), (int) $this->session->userdata('uid'), '%' . $this->db->escape_like_str($like) . '%')
+		);
+		$data['practice_result'] = isset($pr_q[0]['numrows']) ? $pr_q[0]['numrows'] : 0;
 	
 		$data['total_practice_test'] = $this->db_model->countAll('exams',array('admin_id'=>$this->session->userdata('admin_id'),'batch_id'=>$this->session->userdata('batch_id'),'type'=>2),'','',array('date(added_at)',$like));
 		

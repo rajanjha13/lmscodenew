@@ -324,7 +324,7 @@ $config['cache_query_string'] = FALSE;
 | https://codeigniter.com/user_guide/libraries/encryption.html
 |
 */
-$config['encryption_key'] = 'vivek.tiwari[at]himanshusofttech.com';
+$config['encryption_key'] = getenv('APP_ENCRYPTION_KEY') ?: 'vivek.tiwari[at]himanshusofttech.com';
 
 /*
 |--------------------------------------------------------------------------

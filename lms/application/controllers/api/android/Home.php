@@ -181,8 +181,14 @@ class Home extends CI_Controller {
         return $this->batch_service->has_active_batch_access($student_id, $batch_id);
     }
 	function general_settings($key_text=''){
-		$data = $this->db_model->select_data('*','general_settings',array('key_text'=>$key_text),1);
-		return $data[0]['velue_text'];
+		static $cache = array();
+		$k = (string) $key_text;
+		if (array_key_exists($k, $cache)) {
+			return $cache[$k];
+		}
+		$data = $this->db_model->select_data('velue_text','general_settings',array('key_text'=>$k),1);
+		$cache[$k] = (!empty($data) && isset($data[0]['velue_text'])) ? $data[0]['velue_text'] : '';
+		return $cache[$k];
 	}
 	
 	function general_setting($key_text=''){
@@ -670,9 +676,12 @@ class Home extends CI_Controller {
     					   $batchSubject = $this->db_model->select_data('subjects.id,subjects.subject_name as subjectName, batch_subjects.chapter','subjects use index (id)',array('batch_id'=>$value['id']),'',array('id','desc'),'',array('batch_subjects','batch_subjects.subject_id=subjects.id'));
     					   if(!empty($batchSubject)){
     					       foreach($batchSubject as $skey=>$svalue){
-    					            $cid=implode(', ',json_decode($svalue['chapter']));
-    					            $con ="id in ($cid)";
-    					            $chapter =$this->db_model->select_data('id,chapter_name as chapterName','chapters use index (id)',$con,'',array('id','desc'));
+    					            $decoded_cids = json_decode((string)$svalue['chapter'], true);
+    					            $cid_arr = is_array($decoded_cids) ? array_values(array_filter(array_map('intval', $decoded_cids))) : array();
+    					            if (empty($cid_arr)) continue;
+    					            $cid = implode(', ', $cid_arr);
+    					            $con = "id IN ($cid)";
+    					            $chapter = $this->db_model->select_data('id,chapter_name as chapterName','chapters',$con,'',array('id','desc'));
     					            if(!empty($chapter)){
     					                foreach($chapter as $ckey=>$cvalue){
     					                    
@@ -1530,18 +1539,30 @@ public function otherBatchData($data){
             }
             if ($batchIdFilter !== '') {
                 $bStr = (string)(int)$batchIdFilter;
+                // Single grouped query replaces N+1 COUNT(*) queries inside the chapter loop.
+                $vcRows = $this->db->query(
+                    "SELECT topic, COUNT(*) AS c FROM video_lectures
+                     WHERE status = 1
+                       AND (subject = ? OR (? != '' AND subject = ?))
+                       AND (batch = ? OR batch LIKE ? OR batch LIKE ? OR batch LIKE ?)
+                     GROUP BY topic",
+                    array($subjIdFilter, $subjNameFilter, $subjNameFilter, $bStr, '%"'.$bStr.'"%', '%['.$bStr.',%', '%,'.$bStr.']%')
+                );
+                $vcMap = array();
+                if ($vcRows) {
+                    foreach ($vcRows->result_array() as $vr) {
+                        $tKey = trim((string)$vr['topic']);
+                        $vcMap[$tKey] = isset($vcMap[$tKey]) ? ($vcMap[$tKey] + (int)$vr['c']) : (int)$vr['c'];
+                    }
+                }
                 $filtered = array();
                 foreach ($chapter as $ch) {
-                    $cid = (int)$ch['id'];
+                    $cidStr = (string)(int)$ch['id'];
                     $cname = isset($ch['chapterName']) ? trim((string)$ch['chapterName']) : '';
-                    $vRow = $this->db->query(
-                        "SELECT COUNT(*) AS c FROM video_lectures
-                         WHERE status = 1 AND (topic = ? OR (? != '' AND topic = ?))
-                           AND (subject = ? OR (? != '' AND subject = ?))
-                           AND (batch = ? OR batch LIKE ? OR batch LIKE ? OR batch LIKE ?)",
-                        array((string)$cid, $cname, $cname, $subjIdFilter, $subjNameFilter, $subjNameFilter, $bStr, '%"'.$bStr.'"%', '%['.$bStr.',%', '%,'.$bStr.']%')
-                    )->row_array();
-                    $vc = $vRow ? (int)$vRow['c'] : 0;
+                    $vc = isset($vcMap[$cidStr]) ? $vcMap[$cidStr] : 0;
+                    if ($cname !== '' && $cname !== $cidStr && isset($vcMap[$cname])) {
+                        $vc += $vcMap[$cname];
+                    }
                     $ch['videoCount'] = $vc;
                     if (!$onlyWithVideos || $vc > 0) {
                         $filtered[] = $ch;
@@ -1785,24 +1806,18 @@ public function otherBatchData($data){
     
     // Return response
     if(!empty($videos)){
+        $googleApiKey = getenv('GOOGLE_API_KEY') ?: (string) $this->general_settings('google_api_key');
         $arr = array(
             'videoLecture' => $videos, // Note: "videoLecture" not "videoLectures"
             'totalCount' => $total_count,
-            'encCode' => base64_encode('AIzaSyAQ8wpz16d6izBb0wfpDI1A895Bln5nbRs'),
+            'encCode' => $googleApiKey !== '' ? base64_encode($googleApiKey) : '',
             'status' => 'true',
             'msg' => $this->lang->line('ltr_fetch_successfully')
         );
     } else {
         $arr = array(
             'status' => 'false',
-            'msg' => 'No videos found for this chapter',
-            'debug' => array(
-                'batch_id' => $batch_id,
-                'chapter_id' => $chapter_id,
-                'admin_id' => $admin_id,
-                'conditions' => $conditions,
-                'sql_query' => $this->db->last_query()
-            )
+            'msg' => 'No videos found for this chapter'
         );
     }
     
@@ -2731,7 +2746,11 @@ function video_play_grant(){
 		    $data1['extraClass'] = $this->db_model->countAll('extra_class_attendance',array('student_id'=>$student_id),'','',array('date',$like));
 		    $data1['totalExtraClass'] = $this->db_model->countAll('extra_classes','',array('batch_id'=>$like_batch_id),'',array('date',$like));
     	    
-    		$data1['practiceResult'] =(int)$this->db_model->custom_slect_query(" COUNT(*) AS `numrows` FROM ( SELECT practice_result.id FROM `practice_result` JOIN `exams` ON `exams`.`id`=`practice_result`.`paper_id` WHERE  `student_id` = '".$student_id."' AND date(added_at) LIKE '%".$like."%' ESCAPE '!' GROUP BY `paper_id` ) a")[0]['numrows'];
+    		$pr_q = $this->db_model->custom_slect_query(
+				"SELECT COUNT(*) AS `numrows` FROM ( SELECT practice_result.id FROM `practice_result` JOIN `exams` ON `exams`.`id`=`practice_result`.`paper_id` WHERE `student_id` = ? AND date(added_at) LIKE ? ESCAPE '!' GROUP BY `paper_id` ) a",
+				array((int) $student_id, '%' . $this->db->escape_like_str($like) . '%')
+			);
+			$data1['practiceResult'] = isset($pr_q[0]['numrows']) ? (int) $pr_q[0]['numrows'] : 0;
     		
     		$data1['totalPracticeTest'] = $this->db_model->countAll('exams',array('batch_id'=>$batch_id,'type'=>2),'','',array('date(added_at)',$like));
     		
@@ -3668,20 +3687,29 @@ function checkActiveLiveClass() {
                 $email = trim((string)$data['email']);
                 $check_email = $this->db_model->select_data('*','students',array('email'=>$email));
                 if(!empty($check_email)){
-                     $a=str_shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
-                    $pwd = substr($a, 0, 5);
+                    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+                    $pwd = '';
+                    $maxIdx = strlen($alphabet) - 1;
+                    for ($pi = 0; $pi < 10; $pi++) {
+                        $pwd .= $alphabet[random_int(0, $maxIdx)];
+                    }
                     $studentName = !empty($check_email[0]['name']) ? ucwords($check_email[0]['name']) : 'Student';
                     
                     $subj = 'Recover your account password '.$this->common->siteTitle;
-                    $em_msg = 'Hi '.$studentName.',<br/><br/>We have received your request to reset your account password.<br/><br/>Here is your new password : '.$pwd.'<br/><br/> This is an auto-generated email. Please do not reply to this email.';
+                    $em_msg = 'Hi '.html_escape($studentName).',<br/><br/>We have received your request to reset your account password.<br/><br/>Here is your new password : '.html_escape($pwd).'<br/><br/>Please change your password after signing in. This is an auto-generated email. Please do not reply to this email.';
                     $response = $this->SendMail($email,$subj, $em_msg);
                    
                     if($response==true){
-                        $data = array( 
-                            'password'=>nex_hash_password($pwd)
+                        $resetData = array(
+                            'password'     => nex_hash_password($pwd),
+                            'login_status' => 0,
+                            'token'        => '',
+                            'token_hash'   => null,
                         );
-                        $data = $this->security->xss_clean($data);
-                        $this->db_model->update_data('students',$data, array('email'=>$email));
+                        $this->db_model->update_data('students', $resetData, array('email'=>$email));
+                        if (!empty($check_email[0]['id']) && $this->db->table_exists('devices')) {
+                            $this->db->where('student_id', (int) $check_email[0]['id'])->delete('devices');
+                        }
     
                         $resp = array(
                             'status'=>'true',
@@ -4796,28 +4824,38 @@ $batchData = $this->db_model->select_data('id, batch_name as batchName, start_da
         ));
     }
     function SendMailSmtp($to='', $subject = '', $body = ''){
-    	$config 				= 	[];
-    	$config['protocol'] 	= 	'smtp';
-    	$config['smtp_host'] 	= 	'email-smtp.us-east-1.amazonaws.com';
-    	$config['smtp_user'] 	= 	'AKIAQL4DOKA3GMC5QN6I';
-    	$config['smtp_pass'] 	= 	'BOasr6+wM2rbWC42g9lJCbUpNYA91pMmwXrhNwzrsHcC';
-    	$config['smtp_port'] 	= 	 587;
-    	$config['smtp_crypto'] 	= 	'tls';
-    	$config['mailtype'] 	= 	'html';
-    	$config['charset'] 		= 	'UTF-8';
-    	
-    	$this->email->initialize($config);
-    	$this->email->set_newline("\r\n");
-    	$this->email->from('support@plrfunnels.in');
+        // Credentials loaded strictly from environment variables or general_settings (no hardcoded secrets).
+        $smtpHost = getenv('SMTP_HOST') ?: (string) $this->general_settings('smtp_host');
+        $smtpUser = getenv('SMTP_USER') ?: (string) $this->general_settings('smtp_mail');
+        $smtpPass = getenv('SMTP_PASS') ?: (string) $this->general_settings('smtp_pwd');
+        $smtpPort = getenv('SMTP_PORT') ?: (string) $this->general_settings('smtp_port');
+        $smtpCryp = getenv('SMTP_CRYPTO') ?: (string) $this->general_settings('smtp_encryption');
+        $smtpFrom = getenv('SMTP_FROM') ?: $smtpUser;
+        if ($smtpHost === '' || $smtpUser === '' || $smtpPass === '') {
+            log_message('error', 'SendMailSmtp skipped: SMTP credentials are not configured in env or general_settings.');
+            return 0;
+        }
+        $config = array(
+            'protocol'    => 'smtp',
+            'smtp_host'   => $smtpHost,
+            'smtp_user'   => $smtpUser,
+            'smtp_pass'   => $smtpPass,
+            'smtp_port'   => $smtpPort !== '' ? (int) $smtpPort : 587,
+            'smtp_crypto' => $smtpCryp !== '' ? $smtpCryp : 'tls',
+            'mailtype'    => 'html',
+            'charset'     => 'UTF-8',
+        );
+        $this->email->initialize($config);
+        $this->email->set_newline("\r\n");
+        $this->email->from($smtpFrom);
         $this->email->to($to);
         $this->email->subject($subject);
         $this->email->message($body);
-        
-        if(!$this->email->send()){
-    		return $this->email->print_debugger();
-    	}else{
-    	    return 1;
-    	}
+        if (!$this->email->send()) {
+            log_message('error', 'SendMailSmtp failed: ' . strip_tags($this->email->print_debugger(array('headers'))));
+            return 0;
+        }
+        return 1;
     }
       function  order_id_gen(){
         $data = $_REQUEST;
@@ -6621,18 +6659,37 @@ function get_banner_images() {
             return;
         }
         $rows = $this->db->where('email', $username)
-            ->where('password', md5($password))
             ->where('status', 1)
             ->where_in('role', array(1, 3))
             ->limit(1)
             ->get('users')
             ->result_array();
-        if (empty($rows[0])) {
+        $u = !empty($rows[0]) ? $rows[0] : null;
+        $storedHash = $u ? (string)($u['password'] ?? '') : '';
+        $pwOk = false;
+        if ($u && $storedHash !== '') {
+            $this->load->helper('nex_password');
+            if (function_exists('nex_password_matches')) {
+                $pwOk = nex_password_matches($password, $storedHash);
+            } elseif (strpos($storedHash, '$') === 0) {
+                $pwOk = password_verify($password, $storedHash);
+            }
+            if (!$pwOk && hash_equals($storedHash, md5($password))) {
+                $pwOk = true;
+            }
+            if ($pwOk && function_exists('nex_upgrade_password_after_login')) {
+                nex_upgrade_password_after_login($this, 'users', $u, $password, $storedHash);
+            } elseif ($pwOk && function_exists('nex_hash_password') && hash_equals($storedHash, md5($password))) {
+                // Transparently upgrade legacy MD5 password hash to modern hash on login.
+                $this->db_model->update_data_limit('users', array('password' => nex_hash_password($password)), array('id' => (int)$u['id']), 1);
+            }
+        }
+        if (!$pwOk) {
             echo json_encode(array('status' => 'false', 'msg' => 'Invalid faculty credentials or inactive account'), JSON_UNESCAPED_SLASHES);
             return;
         }
-        $u = $rows[0];
-        $token = !empty($data['token']) ? trim((string)$data['token']) : bin2hex(random_bytes(16));
+        // Always generate CSPRNG session token server-side (prevents session fixation).
+        $token = bin2hex(random_bytes(32));
         $this->db_model->update_data_limit('users', array('token' => $token), array('id' => (int)$u['id']), 1);
         $batch_ids = $this->_resolve_teacher_batch_ids((int)$u['id']);
         $batches = array();

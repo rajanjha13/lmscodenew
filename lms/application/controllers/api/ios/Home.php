@@ -116,8 +116,14 @@ class Home extends CI_Controller {
         return !empty($row);
     }
 	function general_settings($key_text=''){
-		$data = $this->db_model->select_data('*','general_settings',array('key_text'=>$key_text),1);
-		return $data[0]['velue_text'];
+		static $cache = array();
+		$k = (string) $key_text;
+		if (array_key_exists($k, $cache)) {
+			return $cache[$k];
+		}
+		$data = $this->db_model->select_data('velue_text','general_settings',array('key_text'=>$k),1);
+		$cache[$k] = (!empty($data) && isset($data[0]['velue_text'])) ? $data[0]['velue_text'] : '';
+		return $cache[$k];
 	}
 	
 	function general_setting($key_text=''){
@@ -1355,10 +1361,11 @@ public function otherBatchData($data){
             }			
             $num_rows = $this->db_model->countAll('video_lectures use index (id)',array('admin_id'=>$admin_id));
             if(!empty($videos)){
+                $googleApiKey = getenv('GOOGLE_API_KEY') ?: (string) $this->general_settings('google_api_key');
                 $arr = array(
                     'videoLecture' => $videos,
                     'totalCount' => $num_rows,
-                    'encCode' => base64_encode('AIzaSyAQ8wpz16d6izBb0wfpDI1A895Bln5nbRs'),
+                    'encCode' => $googleApiKey !== '' ? base64_encode($googleApiKey) : '',
                     'status' => 'true',
                     'msg' => $this->lang->line('ltr_fetch_successfully')
                 );
@@ -1973,7 +1980,11 @@ public function otherBatchData($data){
 		    $data1['extraClass'] = $this->db_model->countAll('extra_class_attendance',array('student_id'=>$student_id),'','',array('date',$like));
 		    $data1['totalExtraClass'] = $this->db_model->countAll('extra_classes','',array('batch_id'=>$like_batch_id),'',array('date',$like));
     	    
-    		$data1['practiceResult'] =(int)$this->db_model->custom_slect_query(" COUNT(*) AS `numrows` FROM ( SELECT practice_result.id FROM `practice_result` JOIN `exams` ON `exams`.`id`=`practice_result`.`paper_id` WHERE  `student_id` = '".$student_id."' AND date(added_at) LIKE '%".$like."%' ESCAPE '!' GROUP BY `paper_id` ) a")[0]['numrows'];
+    		$pr_q = $this->db_model->custom_slect_query(
+				"SELECT COUNT(*) AS `numrows` FROM ( SELECT practice_result.id FROM `practice_result` JOIN `exams` ON `exams`.`id`=`practice_result`.`paper_id` WHERE `student_id` = ? AND date(added_at) LIKE ? ESCAPE '!' GROUP BY `paper_id` ) a",
+				array((int) $student_id, '%' . $this->db->escape_like_str($like) . '%')
+			);
+			$data1['practiceResult'] = isset($pr_q[0]['numrows']) ? (int) $pr_q[0]['numrows'] : 0;
     		
     		$data1['totalPracticeTest'] = $this->db_model->countAll('exams',array('batch_id'=>$batch_id,'type'=>2),'','',array('date(added_at)',$like));
     		
@@ -2540,25 +2551,36 @@ public function otherBatchData($data){
          function reset_password(){
             $data = $_REQUEST;
             if(!empty($data['email'])){
-                $check_email = $this->db_model->select_data('*','students',array('email'=>trim($_POST['email'])));
+                $email = trim((string) $data['email']);
+                $check_email = $this->db_model->select_data('*','students',array('email'=>$email));
                 if(!empty($check_email)){
-                     $a=str_shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
-                    $pwd = substr($a, 0, 5);
+                    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+                    $pwd = '';
+                    $maxIdx = strlen($alphabet) - 1;
+                    for ($pi = 0; $pi < 10; $pi++) {
+                        $pwd .= $alphabet[random_int(0, $maxIdx)];
+                    }
+                    $studentName = !empty($check_email[0]['name']) ? ucwords($check_email[0]['name']) : 'Student';
                     
                     $subj = 'Recover your account password '.$this->common->siteTitle;
-                    $em_msg = 'Hi '.ucwords($userDetails[0]['name']).',<br/><br/>We have received your request to reset your account password.<br/><br/>Here is your new password : '.$pwd.'<br/><br/> This is an auto-generated email. Please do not reply to this email.';
-                    $response = $this->SendMail($_POST['email'],$subj, $em_msg);
+                    $em_msg = 'Hi '.html_escape($studentName).',<br/><br/>We have received your request to reset your account password.<br/><br/>Here is your new password : '.html_escape($pwd).'<br/><br/>Please change your password after signing in. This is an auto-generated email. Please do not reply to this email.';
+                    $response = $this->SendMail($email,$subj, $em_msg);
                    
                     if($response==true){
-                        $data = array( 
-                            'password'=>nex_hash_password($pwd)
+                        $resetData = array(
+                            'password'     => nex_hash_password($pwd),
+                            'login_status' => 0,
+                            'token'        => '',
+                            'token_hash'   => null,
                         );
-                        $data = $this->security->xss_clean($data);
-                        $this->db_model->update_data('students',$data, array('email'=>$_POST['email']));
+                        $this->db_model->update_data('students', $resetData, array('email'=>$email));
+                        if (!empty($check_email[0]['id']) && $this->db->table_exists('devices')) {
+                            $this->db->where('student_id', (int) $check_email[0]['id'])->delete('devices');
+                        }
     
                         $resp = array(
                             'status'=>'true',
-                            'msg'=>'We\'ve sent an email to '.$_POST['email'].'.' 
+                            'msg'=>'We\'ve sent an email to '.$email.'.' 
                         );
                     }
                     else{
@@ -3591,28 +3613,38 @@ $batchData = $this->db_model->select_data('id, batch_name as batchName, start_da
         ));
     }
     function SendMailSmtp($to='', $subject = '', $body = ''){
-    	$config 				= 	[];
-    	$config['protocol'] 	= 	'smtp';
-    	$config['smtp_host'] 	= 	'email-smtp.us-east-1.amazonaws.com';
-    	$config['smtp_user'] 	= 	'AKIAQL4DOKA3GMC5QN6I';
-    	$config['smtp_pass'] 	= 	'BOasr6+wM2rbWC42g9lJCbUpNYA91pMmwXrhNwzrsHcC';
-    	$config['smtp_port'] 	= 	 587;
-    	$config['smtp_crypto'] 	= 	'tls';
-    	$config['mailtype'] 	= 	'html';
-    	$config['charset'] 		= 	'UTF-8';
-    	
-    	$this->email->initialize($config);
-    	$this->email->set_newline("\r\n");
-    	$this->email->from('support@plrfunnels.in');
+        // Credentials loaded strictly from environment variables or general_settings (no hardcoded secrets).
+        $smtpHost = getenv('SMTP_HOST') ?: (string) $this->general_settings('smtp_host');
+        $smtpUser = getenv('SMTP_USER') ?: (string) $this->general_settings('smtp_mail');
+        $smtpPass = getenv('SMTP_PASS') ?: (string) $this->general_settings('smtp_pwd');
+        $smtpPort = getenv('SMTP_PORT') ?: (string) $this->general_settings('smtp_port');
+        $smtpCryp = getenv('SMTP_CRYPTO') ?: (string) $this->general_settings('smtp_encryption');
+        $smtpFrom = getenv('SMTP_FROM') ?: $smtpUser;
+        if ($smtpHost === '' || $smtpUser === '' || $smtpPass === '') {
+            log_message('error', 'SendMailSmtp skipped: SMTP credentials are not configured in env or general_settings.');
+            return 0;
+        }
+        $config = array(
+            'protocol'    => 'smtp',
+            'smtp_host'   => $smtpHost,
+            'smtp_user'   => $smtpUser,
+            'smtp_pass'   => $smtpPass,
+            'smtp_port'   => $smtpPort !== '' ? (int) $smtpPort : 587,
+            'smtp_crypto' => $smtpCryp !== '' ? $smtpCryp : 'tls',
+            'mailtype'    => 'html',
+            'charset'     => 'UTF-8',
+        );
+        $this->email->initialize($config);
+        $this->email->set_newline("\r\n");
+        $this->email->from($smtpFrom);
         $this->email->to($to);
         $this->email->subject($subject);
         $this->email->message($body);
-        
-        if(!$this->email->send()){
-    		return $this->email->print_debugger();
-    	}else{
-    	    return 1;
-    	}
+        if (!$this->email->send()) {
+            log_message('error', 'SendMailSmtp failed: ' . strip_tags($this->email->print_debugger(array('headers'))));
+            return 0;
+        }
+        return 1;
     }
       function  order_id_gen(){
         $data = $_REQUEST;
