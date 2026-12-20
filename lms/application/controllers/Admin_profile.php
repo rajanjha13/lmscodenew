@@ -2220,7 +2220,7 @@ class Admin_profile extends CI_Controller {
 			'items'    => $items,
 			'shipping' => $shipping,
 			'business' => array(
-				'name'    => storefront_gs($this, 'storefront_invoice_business_name', 'NEX Edu Classes'),
+				'name'    => storefront_gs($this, 'storefront_invoice_business_name', !empty($this->common->siteTitle) ? $this->common->siteTitle : 'Your Institute'),
 				'address' => storefront_gs($this, 'storefront_invoice_address', ''),
 				'gstin'   => storefront_gs($this, 'storefront_invoice_gstin', ''),
 			),

@@ -42,7 +42,7 @@ class Health extends CI_Controller
         $healthy = !in_array('failed', $checks, true);
         $payload = array(
             'status' => $healthy ? 'ok' : 'degraded',
-            'service' => 'nexedu-lms-staging',
+            'service' => 'lms',
             'checks' => $checks,
             'timestamp' => gmdate('c'),
         );

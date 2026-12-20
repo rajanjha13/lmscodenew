@@ -39,7 +39,7 @@ export async function GET() {
 async function stubLlms(): Promise<string> {
   const [rawBase, settings] = await Promise.all([resolveSiteBaseUrl(), getSiteSettings()]);
   const base = (rawBase || 'https://localhost').replace(/\/$/, '');
-  const brandName = settings.brand.name?.trim() || 'NEX Edu Classes';
+  const brandName = settings.brand.name?.trim() || 'Your Institute';
   const tagline =
     settings.brand.tagline?.trim() ||
     'Online & offline coaching, structured courses, study notes, and student support.';

@@ -158,6 +158,15 @@
 	@media (max-width: 640px) {
 		.wb-mode-cards, .wb-quick-links, .wb-team-grid { grid-template-columns:1fr; }
 	}
+	.wb-color-row { display:flex; align-items:center; gap:8px; }
+	.wb-theme-presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:16px; }
+	.wb-theme-card { border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; background:#fff; cursor:pointer; text-align:left; transition:border-color .15s, box-shadow .15s, transform .15s; display:flex; align-items:center; gap:10px; }
+	.wb-theme-card:hover { border-color:#94a3b8; transform:translateY(-1px); box-shadow:0 4px 12px rgba(15,23,42,.08); }
+	.wb-theme-card.is-active { border-color:#1e3a8a; box-shadow:0 0 0 3px rgba(30,58,138,.12); }
+	.wb-theme-swatch { width:34px; height:34px; border-radius:9px; flex-shrink:0; border:1px solid rgba(15,23,42,.12); }
+	.wb-theme-meta { min-width:0; }
+	.wb-theme-name { font-size:12.5px; font-weight:700; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+	.wb-theme-hex { font-size:11px; color:#64748b; font-family:monospace; }
 </style>
 
 <?php
@@ -316,7 +325,19 @@
 								<div><h4 class="wb-panel-title"><i class="fas fa-signature text-primary"></i> Institute Identity &amp; Logos</h4><p class="wb-panel-sub">Displayed in navbar, browser tab, social previews, and SEO meta tags.</p></div>
 							</div>
 							<div class="wb-grid">
-								<?php foreach (array('brand_name','brand_tagline','brand_logo','brand_favicon','brand_og_image','color_brand','color_accent','color_dark_bg') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'brand_og_image'); ?>
+								<?php foreach (array('brand_name','brand_tagline','brand_logo','brand_favicon','brand_og_image') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'brand_og_image'); ?>
+							</div>
+						</div>
+						<div class="wb-panel">
+							<div class="wb-panel-head">
+								<div>
+									<h4 class="wb-panel-title"><i class="fas fa-palette text-primary"></i> Storefront Color Theme (Live — No Rebuild)</h4>
+									<p class="wb-panel-sub">Pick a one-click theme preset or customize individual colors below. Save Changes to update your public storefront immediately.</p>
+								</div>
+							</div>
+							<div class="wb-theme-presets" id="wbThemePresets"></div>
+							<div class="wb-grid">
+								<?php foreach (array('color_brand','color_brand_hover','color_brand_grad_to','color_brand_glow','color_accent','color_dark_bg','color_light_bg','color_star') as $k) if (isset($fm[$k])) $render_field($fm[$k]); ?>
 							</div>
 						</div>
 						<div class="wb-panel" style="background:#ecfeff;border-color:#a5f3fc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
@@ -663,6 +684,57 @@
 			if (/^#[0-9A-Fa-f]{6}$/.test(v)) cp.value = v;
 		});
 	});
+
+	// --- One-click Storefront Color Theme Presets (live via /api/v1/site/settings) ---
+	var wbPresets = [
+		{ name: 'Royal Blue',    brand: '#1d4ed8', hover: '#1e40af', grad: '#3b82f6', glow: 'rgba(29,78,216,0.35)',  accent: '#0ea5e9', dark: '#0b1b3a', light: '#f8fafc', star: '#f59e0b' },
+		{ name: 'Crimson Red',   brand: '#991b1b', hover: '#7f1d1d', grad: '#dc2626', glow: 'rgba(153,27,27,0.35)',  accent: '#ef4444', dark: '#2b0404', light: '#fff7f7', star: '#f59e0b' },
+		{ name: 'Deep Purple',   brand: '#390979', hover: '#2e0663', grad: '#7c3aed', glow: 'rgba(57,9,121,0.35)',   accent: '#a855f7', dark: '#1e0342', light: '#faf5ff', star: '#f59e0b' },
+		{ name: 'Emerald Green', brand: '#047857', hover: '#065f46', grad: '#10b981', glow: 'rgba(4,120,87,0.35)',   accent: '#14b8a6', dark: '#022c22', light: '#f0fdf4', star: '#f59e0b' },
+		{ name: 'Sunset Amber',  brand: '#d97706', hover: '#b45309', grad: '#f59e0b', glow: 'rgba(217,119,6,0.35)',  accent: '#facc15', dark: '#1c1204', light: '#fffbeb', star: '#f59e0b' },
+		{ name: 'Midnight Slate',brand: '#0f172a', hover: '#1e293b', grad: '#334155', glow: 'rgba(15,23,42,0.35)',   accent: '#38bdf8', dark: '#020617', light: '#f8fafc', star: '#f59e0b' }
+	];
+	var presetWrap = document.getElementById('wbThemePresets');
+	function setColorVal(key, val) {
+		var txt = document.getElementById('f_' + key);
+		if (txt) { txt.value = val; txt.dispatchEvent(new Event('input', { bubbles: true })); }
+		var pk = document.querySelector('.wb-color-picker[data-bind="' + key + '"]');
+		if (pk && /^#[0-9A-Fa-f]{6}/.test(val)) pk.value = val.slice(0, 7);
+	}
+	function refreshActivePreset() {
+		if (!presetWrap) return;
+		var cur = ((document.getElementById('f_color_brand') || {}).value || '').trim().toLowerCase();
+		$$('.wb-theme-card', presetWrap).forEach(function (card) {
+			card.classList.toggle('is-active', card.getAttribute('data-brand') === cur);
+		});
+	}
+	if (presetWrap) {
+		wbPresets.forEach(function (p) {
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'wb-theme-card';
+			btn.setAttribute('data-brand', p.brand.toLowerCase());
+			btn.innerHTML =
+				'<span class="wb-theme-swatch" style="background:linear-gradient(135deg,' + p.brand + ' 0%,' + p.grad + ' 100%)"></span>' +
+				'<span class="wb-theme-meta"><div class="wb-theme-name">' + p.name + '</div><div class="wb-theme-hex">' + p.brand.toUpperCase() + '</div></span>';
+			btn.addEventListener('click', function () {
+				setColorVal('color_brand', p.brand);
+				setColorVal('color_brand_hover', p.hover);
+				setColorVal('color_brand_grad_to', p.grad);
+				setColorVal('color_brand_glow', p.glow);
+				setColorVal('color_accent', p.accent);
+				setColorVal('color_dark_bg', p.dark);
+				setColorVal('color_light_bg', p.light);
+				setColorVal('color_star', p.star);
+				refreshActivePreset();
+				toast('Applied "' + p.name + '" preset — click Save Changes to publish live.');
+			});
+			presetWrap.appendChild(btn);
+		});
+		refreshActivePreset();
+		var brandInput = document.getElementById('f_color_brand');
+		if (brandInput) brandInput.addEventListener('input', refreshActivePreset);
+	}
 
 	$$('.wb-image-input').forEach(function (inp) {
 		inp.addEventListener('change', function () {

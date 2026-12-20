@@ -5210,7 +5210,7 @@ function get_banner_images() {
             $response = $this->onesignalhelper->sendToStudents(
                 array($data['student_id']),
                 'Test Notification',
-                'This is a test notification from Nex EDU Classes',
+                'This is a test notification from ' . (!empty($this->common->siteTitle) ? $this->common->siteTitle : 'Your Institute'),
                 array('type' => 'test')
             );
             

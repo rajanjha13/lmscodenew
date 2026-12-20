@@ -402,7 +402,7 @@ class Google_drive_video extends CI_Controller
         $encKeyRow = null;
         if ($vtype === 'gdrive_enc') {
             if (!$isStaffPreview) {
-                $this->sendStreamError(403, 'Encrypted lectures can only be played inside the NEX Edu Android or Laptop App.');
+                $this->sendStreamError(403, 'Encrypted lectures can only be played inside the official Student Android or Laptop App.');
                 return;
             }
             $encKeyRow = $this->gdrive->getVideoEncryptionKey($videoId);

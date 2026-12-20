@@ -8981,7 +8981,7 @@ function result_table($type){
                 $name  = !empty($student[0]['name'])  ? ucwords((string)$student[0]['name'])  : '';
                 if($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)){
                     $title_row = $this->db_model->select_data('site_title','site_details','',1,array('id','desc'));
-                    $title = !empty($title_row[0]['site_title']) ? $title_row[0]['site_title'] : 'NEX Edu';
+                    $title = !empty($title_row[0]['site_title']) ? $title_row[0]['site_title'] : 'Your Institute';
                     $subj  = $title . ' - ' . $this->lang->line('ltr_new_certificate');
                     $em_msg = $this->lang->line('ltr_hey') . ' ' . $name . ', '
                             . $this->lang->line('ltr_congratulation') . '<br/><br/>'
@@ -13153,7 +13153,7 @@ function get_videos_student()
         // Send to all users (for testing only)
         $result = $this->onesignalhelper->sendToAll(
             'Test Notification',
-            'This is a test message from Nex EDU Classes',
+            'This is a test message from ' . (!empty($this->common->siteTitle) ? $this->common->siteTitle : 'Your Institute'),
             ['type' => 'test']
         );
         
