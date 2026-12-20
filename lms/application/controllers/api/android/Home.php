@@ -569,6 +569,12 @@ class Home extends CI_Controller {
 	        					                 );
 					 	   $this->db_model->insert_data('sudent_batchs',$data_batch);
 						}
+						// Also auto-enroll in the configured free/demo default batch (if set in Admin Panel).
+						$this->load->helper('default_batch');
+						$auto_bid = nex_default_register_batch_id($this);
+						if ($auto_bid > 0) {
+							nex_enroll_student_in_batch($this, $ins, $auto_bid, $admin_ids, 'auto_register');
+						}
 					    // send email (welcome template; no plaintext password when user chose password)
 					    $this->load->helper('registration_welcome_email');
 					    $login_url = base_url('login');

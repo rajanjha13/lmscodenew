@@ -85,22 +85,10 @@ class Auth extends Api_v1_Controller
         $last_id = !empty($last_row) ? (int) $last_row[0]['id'] : 0;
         $enrolid = $enroll_word . $admin_id . $last_id . rand(10, 100);
 
-        // Default-batch resolution (matches Front_ajax::register exactly).
-        $default_batch_id  = 0;
-        $default_batch_row = null;
-        if (defined('NEX_DEFAULT_SELF_REGISTRATION_BATCH_ID')
-            && (int) NEX_DEFAULT_SELF_REGISTRATION_BATCH_ID > 0) {
-            $try_bid = (int) NEX_DEFAULT_SELF_REGISTRATION_BATCH_ID;
-            $default_batch_row = $this->db_model->select_data(
-                '*',
-                'batches use index (id)',
-                array('id' => $try_bid, 'admin_id' => $admin_id, 'status' => 1),
-                1
-            );
-            if (!empty($default_batch_row)) {
-                $default_batch_id = (int) $default_batch_row[0]['id'];
-            }
-        }
+        // Default-batch resolution (Admin Panel -> Auto-Enroll Batch, or constant fallback).
+        $this->load->helper('default_batch');
+        $default_batch_row = nex_default_register_batch_row($this, $admin_id);
+        $default_batch_id  = !empty($default_batch_row) ? (int) $default_batch_row[0]['id'] : 0;
 
         $data_arr = array(
             'admin_id'         => $admin_id,

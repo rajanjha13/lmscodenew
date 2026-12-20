@@ -799,7 +799,7 @@ $logo = current($this->db_model->select_data('*','users use index (id)',array('i
                     <?php if($_SESSION['super_admin']==1){
                     ?>
                 
-                <li class="has_sub_menu <?php echo (in_array("general-settings",$cur_arr) || in_array("zoho-payments",$cur_arr) || in_array("language-settings",$cur_arr) || in_array("email-settings",$cur_arr) || in_array("welcome-email",$cur_arr) || in_array("firebase-settings",$cur_arr) || in_array("google-drive-settings",$cur_arr))?'active':''; ?>"><a href="javascript:void(0);">
+                <li class="has_sub_menu <?php echo (in_array("general-settings",$cur_arr) || in_array("zoho-payments",$cur_arr) || in_array("language-settings",$cur_arr) || in_array("email-settings",$cur_arr) || in_array("welcome-email",$cur_arr) || in_array("firebase-settings",$cur_arr) || in_array("google-drive-settings",$cur_arr) || in_array("default-batch-settings",$cur_arr))?'active':''; ?>"><a href="javascript:void(0);">
                     <i class="fas fa-cog nex-nav-icon"></i>
                     <span><?php echo html_escape($this->common->languageTranslator('ltr_general_settings'));?></span>
                     </a>
@@ -810,6 +810,7 @@ $logo = current($this->db_model->select_data('*','users use index (id)',array('i
                         <li <?php echo (in_array("welcome-email",$cur_arr))?'class="active"':''; ?>><a href="<?php echo base_url();?>admin/welcome-email"><?php echo html_escape($this->common->languageTranslator('ltr_welcome_email_settings'));?></a></li>
                         <li <?php echo (in_array("firebase-settings",$cur_arr))?'class="active"':''; ?>><a href="<?php echo base_url();?>admin/firebase-settings"><?php echo html_escape($this->common->languageTranslator('ltr_firebase_settings'));?></a></li>
                         <li <?php echo (in_array("google-drive-settings",$cur_arr))?'class="active"':''; ?>><a href="<?php echo base_url();?>admin/google-drive-settings">Google Drive Storage</a></li>
+                        <li <?php echo (in_array("default-batch-settings",$cur_arr))?'class="active"':''; ?>><a href="<?php echo base_url();?>admin/default-batch-settings">Auto-Enroll Batch</a></li>
                     </ul> 
                 </li>
                     <?php

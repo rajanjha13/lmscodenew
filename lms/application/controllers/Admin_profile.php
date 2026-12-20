@@ -2918,6 +2918,95 @@ class Admin_profile extends CI_Controller {
 		$this->load->view('admin/soft_copy/products', $data);
 		$this->load->view('common/admin_footer');
 	}
+
+	/** Admin -> General Settings -> Auto-Enroll Batch on Registration. */
+	function default_batch_settings()
+	{
+		if ((int) $this->session->userdata('role') !== 1) {
+			redirect('admin/dashboard');
+			return;
+		}
+		$this->load->helper('default_batch');
+		$admin_id = (int) $this->session->userdata('uid');
+		$current_batch_id = nex_default_register_batch_id($this);
+
+		$batchesQ = $this->db->select('id, batch_name, batch_type, batch_price, status')
+			->from('batches')
+			->where('status', 1)
+			->order_by('batch_type', 'ASC')
+			->order_by('id', 'ASC')
+			->get();
+		$batches = $batchesQ ? $batchesQ->result_array() : array();
+
+		$countsQ = $this->db->query('SELECT batch_id, COUNT(DISTINCT student_id) AS c FROM sudent_batchs GROUP BY batch_id');
+		$enrolled_counts = array();
+		if ($countsQ) {
+			foreach ($countsQ->result_array() as $cr) {
+				$enrolled_counts[(int) $cr['batch_id']] = (int) $cr['c'];
+			}
+		}
+
+		$total_students = (int) $this->db->count_all_results('students');
+		$already_enrolled = ($current_batch_id > 0 && isset($enrolled_counts[$current_batch_id])) ? (int) $enrolled_counts[$current_batch_id] : 0;
+
+		$header['title'] = 'Auto-Enroll Batch';
+		$data = array(
+			'current_batch_id' => $current_batch_id,
+			'batches'          => $batches,
+			'enrolled_counts'  => $enrolled_counts,
+			'total_students'   => $total_students,
+			'already_enrolled' => $already_enrolled,
+		);
+		$this->load->view('common/admin_header', $header);
+		$this->load->view('admin/front/default_batch_settings', $data);
+		$this->load->view('common/admin_footer');
+	}
+
+	function save_default_batch_settings()
+	{
+		if ((int) $this->session->userdata('role') !== 1) {
+			show_error('Unauthorized', 403);
+			return;
+		}
+		$bid = max(0, (int) $this->input->post('default_register_batch_id'));
+		if ($bid > 0) {
+			$exists = $this->db->select('id')->from('batches')->where('id', $bid)->where('status', 1)->limit(1)->get();
+			if (!$exists || $exists->num_rows() === 0) {
+				$this->session->set_flashdata('db_err', 'Selected batch does not exist or is inactive.');
+				redirect('admin/default-batch-settings');
+				return;
+			}
+		}
+		$row = $this->db->select('id')->from('general_settings')->where('key_text', 'default_register_batch_id')->limit(1)->get();
+		if ($row && $row->num_rows() > 0) {
+			$this->db->where('key_text', 'default_register_batch_id')->update('general_settings', array('velue_text' => (string) $bid));
+		} else {
+			$this->db->insert('general_settings', array('key_text' => 'default_register_batch_id', 'velue_text' => (string) $bid));
+		}
+		$this->session->set_flashdata('db_msg', $bid > 0 ? 'Auto-enroll batch saved (Batch #' . $bid . '). New registrations will be added automatically.' : 'Auto-enroll batch disabled.');
+		redirect('admin/default-batch-settings');
+	}
+
+	function backfill_default_batch()
+	{
+		if ((int) $this->session->userdata('role') !== 1) {
+			show_error('Unauthorized', 403);
+			return;
+		}
+		$this->load->helper('default_batch');
+		$bid = (int) $this->input->post('batch_id');
+		if ($bid <= 0) {
+			$bid = nex_default_register_batch_id($this);
+		}
+		if ($bid <= 0) {
+			$this->session->set_flashdata('db_err', 'Please select and save a batch first.');
+			redirect('admin/default-batch-settings');
+			return;
+		}
+		$res = nex_backfill_students_to_batch($this, $bid, 0);
+		$this->session->set_flashdata('db_msg', 'Done! Added ' . (int) $res['added'] . ' missing student(s) out of ' . (int) $res['total'] . ' total students into Batch #' . $bid . '.');
+		redirect('admin/default-batch-settings');
+	}
     
 	
 }
