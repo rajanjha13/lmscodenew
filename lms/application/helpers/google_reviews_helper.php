@@ -164,6 +164,31 @@ if (!function_exists('google_reviews_merge_dedup')) {
     }
 }
 
+if (!function_exists('google_reviews_get_api_key')) {
+    /**
+     * Resolve the Google Places API key purely server-side.
+     * Priority: GOOGLE_PLACES_API_KEY env -> GOOGLE_API_KEY env -> legacy DB setting.
+     * Never sent to the admin UI or public storefront.
+     */
+    function google_reviews_get_api_key()
+    {
+        foreach (array('GOOGLE_PLACES_API_KEY', 'GOOGLE_API_KEY') as $envName) {
+            $val = getenv($envName);
+            if ($val === false || trim((string) $val) === '') {
+                if (isset($_ENV[$envName])) $val = $_ENV[$envName];
+                elseif (isset($_SERVER[$envName])) $val = $_SERVER[$envName];
+            }
+            if ($val !== false && trim((string) $val) !== '') {
+                return trim((string) $val);
+            }
+        }
+        if (function_exists('wb_get')) {
+            return trim((string) wb_get('google_places_api_key', ''));
+        }
+        return '';
+    }
+}
+
 if (!function_exists('google_reviews_fetch_remote')) {
     /**
      * Hit the Places API (Legacy newest + most_relevant to gather up to 10 unique reviews,
@@ -174,7 +199,7 @@ if (!function_exists('google_reviews_fetch_remote')) {
         $api_key  = trim((string) $api_key);
         $place_id = trim((string) $place_id);
         if ($api_key === '' || $place_id === '') {
-            return array('error' => 'Missing API key or Place ID.');
+            return array('error' => $api_key === '' ? 'Google Places API key is not configured on the server (set GOOGLE_PLACES_API_KEY).' : 'Missing Google Place ID.');
         }
 
         // Google caps Places API at 5 reviews per request; fetching both `newest`
@@ -401,7 +426,7 @@ if (!function_exists('google_reviews_resolve')) {
             }
         } else {
             $fresh = google_reviews_fetch_remote(
-                wb_get('google_places_api_key', ''),
+                google_reviews_get_api_key(),
                 wb_get('google_place_id', ''),
                 $min_stars
             );

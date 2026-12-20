@@ -415,11 +415,11 @@
 
 						<div class="wb-panel">
 							<div class="wb-panel-head">
-								<div><h4 class="wb-panel-title"><i class="fab fa-google text-primary"></i> Google Reviews Integration</h4><p class="wb-panel-sub">Use either a free <strong>Featurable Widget ID</strong> OR your <strong>Google Places API Key + Place ID</strong>. Click <strong>Save Changes</strong> first, then <strong>Refresh Cache</strong> to pull new reviews.</p></div>
+								<div><h4 class="wb-panel-title"><i class="fab fa-google text-primary"></i> Google Reviews Integration</h4><p class="wb-panel-sub">Use either a free <strong>Featurable Widget ID</strong> OR your <strong>Google Place ID</strong>. Click <strong>Save Changes</strong> first, then <strong>Refresh Cache</strong> to pull new reviews.</p></div>
 								<button type="button" class="btn btn-warning btn-sm" id="wb-refresh-google-btn"><i class="fas fa-sync-alt mr-1"></i> Refresh Cache</button>
 							</div>
 							<div class="wb-grid">
-								<?php foreach (array('google_reviews_enabled','featurable_widget_id','google_places_api_key','google_place_id','google_reviews_min_stars','google_reviews_heading','contact_google_reviews_url','google_reviews_subheading') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'google_reviews_subheading'); ?>
+								<?php foreach (array('google_reviews_enabled','featurable_widget_id','google_place_id','google_reviews_min_stars','google_reviews_heading','contact_google_reviews_url','google_reviews_subheading') as $k) if (isset($fm[$k])) $render_field($fm[$k], $k === 'google_reviews_subheading'); ?>
 							</div>
 							<?php
 								$this->load->helper('google_reviews');
