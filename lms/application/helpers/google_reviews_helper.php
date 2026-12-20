@@ -64,9 +64,78 @@ if (!function_exists('google_reviews_cache_write')) {
     }
 }
 
+if (!function_exists('google_reviews_fetch_new_api')) {
+    /**
+     * Fallback using Google Places API (New): GET https://places.googleapis.com/v1/places/{place_id}
+     * Required for Google Cloud projects created after Oct 2026 where Places API (Legacy) is disabled.
+     */
+    function google_reviews_fetch_new_api($api_key, $place_id, $min_stars = 0)
+    {
+        $url = 'https://places.googleapis.com/v1/places/' . rawurlencode($place_id);
+        $headers = array(
+            'X-Goog-Api-Key: ' . $api_key,
+            'X-Goog-FieldMask: displayName,rating,userRatingCount,googleMapsUri,reviews',
+        );
+        $body = google_reviews_http_get($url, $headers);
+        if ($body === false) {
+            return array('error' => 'Could not reach Google Places API (New).');
+        }
+        $j = json_decode($body, true);
+        if (!is_array($j)) {
+            return array('error' => 'Invalid JSON from Google Places API (New).');
+        }
+        if (isset($j['error']['message'])) {
+            return array('error' => 'Google (New): ' . (string) $j['error']['message']);
+        }
+
+        $min = (int) $min_stars;
+        $reviews = array();
+        $all_reviews = array();
+        if (!empty($j['reviews']) && is_array($j['reviews'])) {
+            foreach ($j['reviews'] as $rv) {
+                if (!is_array($rv)) continue;
+                $rating = isset($rv['rating']) ? (int) $rv['rating'] : 0;
+                $text = '';
+                if (isset($rv['originalText']['text'])) {
+                    $text = trim((string) $rv['originalText']['text']);
+                } elseif (isset($rv['text']['text'])) {
+                    $text = trim((string) $rv['text']['text']);
+                }
+                if ($text === '') continue;
+                $attr = isset($rv['authorAttribution']) && is_array($rv['authorAttribution']) ? $rv['authorAttribution'] : array();
+                $entry = array(
+                    'author_name'       => isset($attr['displayName']) ? (string) $attr['displayName'] : '',
+                    'author_url'        => isset($attr['uri']) ? (string) $attr['uri'] : '',
+                    'profile_photo_url' => isset($attr['photoUri']) ? (string) $attr['photoUri'] : '',
+                    'rating'            => $rating,
+                    'text'              => $text,
+                    'relative_time'     => isset($rv['relativePublishTimeDescription']) ? (string) $rv['relativePublishTimeDescription'] : '',
+                    'time_iso'          => isset($rv['publishTime']) ? (string) $rv['publishTime'] : '',
+                );
+                $all_reviews[] = $entry;
+                if ($min <= 0 || $rating >= $min) {
+                    $reviews[] = $entry;
+                }
+            }
+        }
+        if (empty($reviews) && !empty($all_reviews)) {
+            $reviews = $all_reviews;
+        }
+        return array(
+            'rating'      => isset($j['rating']) ? (float) $j['rating'] : 0.0,
+            'total'       => isset($j['userRatingCount']) ? (int) $j['userRatingCount'] : 0,
+            'place_url'   => isset($j['googleMapsUri']) ? (string) $j['googleMapsUri'] : '',
+            'place_name'  => isset($j['displayName']['text']) ? (string) $j['displayName']['text'] : '',
+            'reviews'     => $reviews,
+            'raw_count'   => count($all_reviews),
+            'shown_count' => count($reviews),
+        );
+    }
+}
+
 if (!function_exists('google_reviews_fetch_remote')) {
     /**
-     * Hit the Places API and return a normalised payload, or array('error'=>...).
+     * Hit the Places API (Legacy first, automatic fallback to Places API (New)) and return a normalised payload.
      */
     function google_reviews_fetch_remote($api_key, $place_id, $min_stars = 0)
     {
@@ -84,14 +153,18 @@ if (!function_exists('google_reviews_fetch_remote')) {
 
         $body = google_reviews_http_get($url);
         if ($body === false) {
-            return array('error' => 'Could not reach Google Places API.');
+            return google_reviews_fetch_new_api($api_key, $place_id, $min_stars);
         }
         $j = json_decode($body, true);
         if (!is_array($j)) {
-            return array('error' => 'Invalid JSON from Google Places API.');
+            return google_reviews_fetch_new_api($api_key, $place_id, $min_stars);
         }
         $status = isset($j['status']) ? (string) $j['status'] : 'UNKNOWN';
         if ($status !== 'OK') {
+            $newRes = google_reviews_fetch_new_api($api_key, $place_id, $min_stars);
+            if (!isset($newRes['error'])) {
+                return $newRes;
+            }
             $msg = isset($j['error_message']) ? (string) $j['error_message'] : $status;
             return array('error' => 'Google: ' . $msg);
         }
@@ -153,25 +226,33 @@ if (!function_exists('google_reviews_http_get')) {
     /**
      * Use cURL when available, otherwise file_get_contents. Always 6 s timeout.
      */
-    function google_reviews_http_get($url)
+    function google_reviews_http_get($url, array $headers = array())
     {
         if (function_exists('curl_init')) {
             $ch = curl_init($url);
-            curl_setopt_array($ch, array(
+            $opts = array(
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_CONNECTTIMEOUT => 4,
                 CURLOPT_TIMEOUT        => 6,
                 CURLOPT_USERAGENT      => 'WhiteLabelLMSStorefront/1.0',
                 CURLOPT_SSL_VERIFYPEER => true,
-            ));
+            );
+            if (!empty($headers)) {
+                $opts[CURLOPT_HTTPHEADER] = $headers;
+            }
+            curl_setopt_array($ch, $opts);
             $body = curl_exec($ch);
             $err  = curl_errno($ch);
             curl_close($ch);
             if ($err !== 0 || $body === false) return false;
             return $body;
         }
-        $ctx = stream_context_create(array('http' => array('timeout' => 6, 'header' => "User-Agent: WhiteLabelLMSStorefront/1.0\r\n")));
+        $headerStr = "User-Agent: WhiteLabelLMSStorefront/1.0\r\n";
+        foreach ($headers as $h) {
+            $headerStr .= $h . "\r\n";
+        }
+        $ctx = stream_context_create(array('http' => array('timeout' => 6, 'header' => $headerStr)));
         $body = @file_get_contents($url, false, $ctx);
         return $body === false ? false : $body;
     }
