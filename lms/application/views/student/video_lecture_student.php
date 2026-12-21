@@ -371,8 +371,8 @@
     pointer-events: none;
 }
 
-.plyr__video-embed iframe, 
-.plyr__poster {
+.plyr .plyr__video-embed iframe, 
+.plyr .plyr__poster {
     pointer-events: none !important;
 }
 
@@ -854,7 +854,12 @@ function openVideoPopup(encodedUrl, title, id, videoType) {
                 
                 const rawVideoEl = document.getElementById('plyr-player');
                 if (typeof Plyr === 'undefined') {
-                    if (rawVideoEl && rawVideoEl.tagName === 'VIDEO') rawVideoEl.controls = true;
+                    if (rawVideoEl && rawVideoEl.tagName === 'VIDEO') {
+                        rawVideoEl.controls = true;
+                    } else if (rawVideoEl) {
+                        const fallbackFrame = rawVideoEl.querySelector('iframe');
+                        if (fallbackFrame) fallbackFrame.style.pointerEvents = 'auto';
+                    }
                     return;
                 }
                 if (rawVideoEl && rawVideoEl.tagName === 'VIDEO') rawVideoEl.removeAttribute('controls');
