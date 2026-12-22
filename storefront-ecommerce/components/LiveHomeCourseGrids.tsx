@@ -160,7 +160,7 @@ export function HorizontalCourseStrip({
           data-former-marquee={marquee ? 'true' : 'false'}
         >
           {items.map((c) => (
-            <div key={c.id} className="shrink-0 w-[46vw] min-w-[168px] max-w-[300px] sm:w-[300px] flex">
+            <div key={c.id} className="shrink-0 w-[46vw] min-w-[168px] max-w-[300px] sm:w-[270px] lg:w-[290px] flex">
               <CourseCard course={c} />
             </div>
           ))}

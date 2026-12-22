@@ -60,16 +60,17 @@ h1, h2, h3, .font-display {
     @apply nex-btn;
     color: var(--brand-contrast, #ffffff);
     background: linear-gradient(135deg, var(--brand, #5b4ee8), var(--brand-grad-to, #7c5cff));
-    box-shadow: 0 7px 0 #12184b, 0 12px 24px rgba(18, 24, 75, 0.18);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
     transform: translateY(0);
   }
   .nex-btn-primary:hover {
-    filter: saturate(1.08) brightness(1.04);
+    filter: saturate(1.06) brightness(1.03);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
     transform: translateY(-1px);
   }
   .nex-btn-primary:active {
-    box-shadow: 0 3px 0 #12184b, 0 7px 14px rgba(18, 24, 75, 0.16);
-    transform: translateY(4px);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+    transform: translateY(1px);
   }
   .nex-btn-accent {
     @apply nex-btn bg-nex-accent text-nex-accentInk;
