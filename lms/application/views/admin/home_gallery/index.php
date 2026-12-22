@@ -28,8 +28,14 @@
 		background:#fff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 14px 16px;
 		display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px;
 	}
-	.hg-add input[type=file] { flex:1 1 220px; }
-	.hg-add input[type=text] { flex:1 1 220px; padding: 8px 10px; border:1px solid #e2e8f0; border-radius: 8px; }
+	.hg-add input[type=file] { flex:1 1 240px; }
+	.hg-add input[type=text] { flex:1 1 200px; padding: 8px 10px; border:1px solid #e2e8f0; border-radius: 8px; }
+	.hg-add.hg-dragover { border-color:#4d4a81; background:#f5f3ff; }
+	.hg-bulk-meta { flex:1 1 100%; display:none; align-items:center; gap:10px; font-size:12.5px; color:#334155; }
+	.hg-bulk-meta.show { display:flex; flex-wrap:wrap; }
+	.hg-prog-wrap { flex:1 1 180px; height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden; min-width:120px; }
+	.hg-prog-bar { height:100%; width:0%; background:#4d4a81; transition:width .2s ease; }
+	.hg-file-badge { background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe; border-radius:999px; padding:2px 9px; font-size:11.5px; font-weight:700; white-space:nowrap; }
 
 	.hg-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 	.hg-card {
@@ -103,11 +109,19 @@
 
 			<form class="hg-add" enctype="multipart/form-data" data-add="<?php echo $key; ?>">
 				<input type="hidden" name="gallery_key" value="<?php echo $key; ?>">
-				<input type="file" name="image" accept="image/*" <?php echo $key === 'featured' ? '' : 'required'; ?>>
-				<input type="text" name="title" placeholder="Optional title (shown on hover)">
+				<input type="file" name="image" accept="image/*" multiple <?php echo $key === 'featured' ? '' : 'required'; ?> title="Select one or multiple images to bulk upload">
+				<input type="text" name="title" placeholder="Optional title (single or prefix)">
 				<input type="text" name="link_url" placeholder="<?php echo $key === 'featured' ? 'YouTube URL, or optional click URL' : 'Optional click URL (https://)'; ?>">
-				<button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> <?php echo $key === 'featured' ? 'Add banner' : ($key === 'achievers' ? 'Add achiever' : 'Add gallery image'); ?></button>
+				<button type="submit" class="btn btn-primary" data-default-label="<?php echo $key === 'featured' ? 'Add / Upload banners' : ($key === 'achievers' ? 'Add / Upload achievers' : 'Add / Upload images'); ?>"><i class="fas fa-cloud-upload-alt"></i> <?php echo $key === 'featured' ? 'Add / Upload banners' : ($key === 'achievers' ? 'Add / Upload achievers' : 'Add / Upload images'); ?></button>
+				<div class="hg-bulk-meta" data-bulk-meta>
+					<span class="hg-file-badge" data-bulk-count></span>
+					<div class="hg-prog-wrap" data-prog-wrap style="display:none;"><div class="hg-prog-bar" data-prog-bar></div></div>
+					<span data-bulk-status style="color:#475569;overflow-wrap:break-word;word-break:break-word;"></span>
+				</div>
 			</form>
+			<div class="hg-help" style="margin:-10px 0 16px;font-size:12px;color:#64748b;">
+				<i class="fas fa-lightbulb" style="color:#f59e0b;"></i> Tip: Hold <strong>Ctrl</strong> / <strong>Shift</strong> in the file picker (or drag &amp; drop multiple images onto the dashed box) to bulk upload many images at once.
+			</div>
 
 			<div class="hg-grid" data-grid="<?php echo $key; ?>">
 				<?php if (empty($items[$key])): ?>
@@ -154,39 +168,182 @@
 		clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3500);
 	}
 
-	// Tabs
+	// Tabs (persisted across reload so bulk upload stays on the same section)
+	function activateTab(targetId) {
+		var btn = $('#hgTabs .tab[data-target="' + targetId + '"]');
+		var sec = document.getElementById(targetId);
+		if (!btn || !sec) return;
+		$$('#hgTabs .tab').forEach(function (b) { b.classList.remove('active'); });
+		$$('.hg-section').forEach(function (s) { s.classList.remove('active'); });
+		btn.classList.add('active');
+		sec.classList.add('active');
+		try { sessionStorage.setItem('hg_active_tab', targetId); } catch (e) {}
+	}
 	$$('#hgTabs .tab').forEach(function (btn) {
 		btn.addEventListener('click', function () {
-			$$('#hgTabs .tab').forEach(function (b) { b.classList.remove('active'); });
-			$$('.hg-section').forEach(function (s) { s.classList.remove('active'); });
-			btn.classList.add('active');
-			var sec = document.getElementById(btn.getAttribute('data-target'));
-			if (sec) sec.classList.add('active');
+			activateTab(btn.getAttribute('data-target'));
 		});
 	});
+	try {
+		var savedTab = sessionStorage.getItem('hg_active_tab');
+		if (savedTab && document.getElementById(savedTab)) activateTab(savedTab);
+	} catch (e) {}
 
-	function csrf() { return ''; /* CodeIgniter session-cookie auth, no CSRF token needed for same-origin */ }
+	function getCsrfToken() {
+		var m = document.cookie.match(/(?:^|; )csrf_cookie_name=([^;]*)/);
+		return m ? decodeURIComponent(m[1]) : CSRF_HASH;
+	}
 
-	// Add new item
+	// Bulk / single upload + drag-and-drop
 	$$('form[data-add]').forEach(function (f) {
-		f.addEventListener('submit', function (ev) {
-			ev.preventDefault();
-			var btn = f.querySelector('button[type=submit]');
-			btn.disabled = true; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Uploading…';
-			var fd = new FormData(f); fd.append(CSRF_NAME, CSRF_HASH);
-			fetch('<?php echo base_url('ajaxcall/home_gallery_save'); ?>', {
-				method: 'POST', body: fd, credentials: 'same-origin'
-			}).then(function (r) { return r.json(); }).then(function (j) {
-				if (j && j.status === '1') {
-					toast('Added.');
-					setTimeout(function () { window.location.reload(); }, 600);
-				} else {
-					toast((j && j.msg) || 'Upload failed.', true);
-				}
-			}).catch(function (e) { toast('Network error: ' + e, true); })
-			.finally(function () {
-			btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Add item';
+		var fileInput = f.querySelector('input[type=file]');
+		var meta = f.querySelector('[data-bulk-meta]');
+		var countEl = f.querySelector('[data-bulk-count]');
+		var progWrap = f.querySelector('[data-prog-wrap]');
+		var progBar = f.querySelector('[data-prog-bar]');
+		var statusEl = f.querySelector('[data-bulk-status]');
+		var btn = f.querySelector('button[type=submit]');
+		var defaultLabel = btn.getAttribute('data-default-label') || 'Upload';
+		var droppedFiles = null;
+
+		function updateSelectionUi(files) {
+			var n = files ? files.length : 0;
+			if (n > 0) {
+				meta.classList.add('show');
+				countEl.textContent = n === 1 ? '1 image selected' : (n + ' images selected');
+				progWrap.style.display = 'none';
+				progBar.style.width = '0%';
+				statusEl.textContent = 'Ready to upload.';
+				btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> ' + (n === 1 ? 'Upload 1 image' : ('Upload ' + n + ' images'));
+			} else {
+				meta.classList.remove('show');
+				btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> ' + defaultLabel;
+			}
+		}
+
+		fileInput.addEventListener('change', function () {
+			droppedFiles = null;
+			updateSelectionUi(fileInput.files);
+		});
+
+		['dragenter', 'dragover'].forEach(function (evName) {
+			f.addEventListener(evName, function (ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				f.classList.add('hg-dragover');
 			});
+		});
+		['dragleave', 'drop'].forEach(function (evName) {
+			f.addEventListener(evName, function (ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				f.classList.remove('hg-dragover');
+			});
+		});
+		f.addEventListener('drop', function (ev) {
+			var imgs = Array.from((ev.dataTransfer && ev.dataTransfer.files) || []).filter(function (file) {
+				return /^image\//i.test(file.type || '');
+			});
+			if (!imgs.length) {
+				toast('Please drop image files only.', true);
+				return;
+			}
+			droppedFiles = imgs;
+			try {
+				var dt = new DataTransfer();
+				imgs.forEach(function (file) { dt.items.add(file); });
+				fileInput.files = dt.files;
+				droppedFiles = null;
+			} catch (e) {}
+			updateSelectionUi(droppedFiles || fileInput.files);
+		});
+
+		f.addEventListener('submit', async function (ev) {
+			ev.preventDefault();
+			var key = f.querySelector('input[name=gallery_key]').value;
+			var titleVal = f.querySelector('input[name=title]').value;
+			var linkVal = f.querySelector('input[name=link_url]').value;
+			var files = droppedFiles ? droppedFiles : Array.from(fileInput.files || []);
+
+			// Featured tab supports adding a YouTube URL banner without an image file
+			if (!files.length) {
+				if (key === 'featured' && linkVal.trim() !== '') {
+					btn.disabled = true;
+					btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Saving…';
+					var fdYt = new FormData();
+					fdYt.append('gallery_key', key);
+					fdYt.append('title', titleVal);
+					fdYt.append('link_url', linkVal);
+					fdYt.append(CSRF_NAME, getCsrfToken());
+					try {
+						var rYt = await fetch('<?php echo base_url('ajaxcall/home_gallery_save'); ?>', { method: 'POST', body: fdYt, credentials: 'same-origin' });
+						var jYt = await rYt.json();
+						if (jYt && jYt.status === '1') {
+							toast(jYt.msg || 'Banner added.');
+							setTimeout(function () { window.location.reload(); }, 500);
+						} else {
+							toast((jYt && jYt.msg) || 'Upload failed.', true);
+						}
+					} catch (e) {
+						toast('Network error: ' + e, true);
+					} finally {
+						btn.disabled = false;
+						btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> ' + defaultLabel;
+					}
+					return;
+				}
+				toast('Please select one or more images.', true);
+				return;
+			}
+
+			btn.disabled = true;
+			fileInput.disabled = true;
+			meta.classList.add('show');
+			progWrap.style.display = 'block';
+			var uploaded = 0;
+			var failed = [];
+
+			for (var i = 0; i < files.length; i++) {
+				var file = files[i];
+				statusEl.textContent = 'Uploading ' + (i + 1) + ' / ' + files.length + ': ' + file.name;
+				btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> ' + (i + 1) + ' / ' + files.length;
+				var fd = new FormData();
+				fd.append('gallery_key', key);
+				fd.append('image', file);
+				fd.append('title', titleVal);
+				fd.append('link_url', files.length === 1 ? linkVal : linkVal);
+				fd.append(CSRF_NAME, getCsrfToken());
+				try {
+					var resp = await fetch('<?php echo base_url('ajaxcall/home_gallery_save'); ?>', {
+						method: 'POST', body: fd, credentials: 'same-origin'
+					});
+					var j = await resp.json();
+					if (j && j.status === '1') {
+						uploaded++;
+					} else {
+						failed.push(file.name + ': ' + ((j && j.msg) || 'failed'));
+					}
+				} catch (err) {
+					failed.push(file.name + ': network error');
+				}
+				progBar.style.width = Math.round(((i + 1) / files.length) * 100) + '%';
+			}
+
+			fileInput.disabled = false;
+			btn.disabled = false;
+			if (uploaded > 0 && failed.length === 0) {
+				statusEl.textContent = 'Uploaded ' + uploaded + ' image(s) successfully!';
+				toast('Uploaded ' + uploaded + ' image(s)!');
+				setTimeout(function () { window.location.reload(); }, 650);
+			} else if (uploaded > 0) {
+				statusEl.textContent = 'Uploaded ' + uploaded + ' of ' + files.length + '. Failed: ' + failed.join('; ');
+				toast('Uploaded ' + uploaded + ' / ' + files.length + ' (' + failed.length + ' failed).', true);
+				setTimeout(function () { window.location.reload(); }, 1800);
+			} else {
+				statusEl.textContent = 'Upload failed: ' + failed.join('; ');
+				toast('All uploads failed.', true);
+				btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> ' + defaultLabel;
+			}
 		});
 	});
 
