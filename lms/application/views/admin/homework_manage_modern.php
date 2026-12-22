@@ -204,7 +204,20 @@ defined('BASEPATH') OR exit('No direct script access allowed');
                 <div class="col-md-6 col-12 mb-3">
                     <label>Attachment (Optional PDF / Image)</label>
                     <input type="file" name="homework_file" id="hwFormFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx">
-                    <input type="checkbox" id="hwDriveToggle" checked style="display:none;">
+                    <?php
+                        $gd_role = (int) $this->session->userdata('role');
+                        $gd_admin_id = ($gd_role === 1) ? (int) $this->session->userdata('uid') : (int) $this->session->userdata('admin_id');
+                        $gd_connected = false;
+                        if ($gd_admin_id > 0) {
+                            try {
+                                $this->load->library('GoogleDriveCredentialManager', null, 'gdrive');
+                                $gd_connected = (bool) $this->gdrive->isConnected($gd_admin_id);
+                            } catch (Throwable $e) {
+                                $gd_connected = false;
+                            }
+                        }
+                    ?>
+                    <input type="checkbox" id="hwDriveToggle" <?php echo $gd_connected ? 'checked' : ''; ?> style="display:none;">
                     <input type="hidden" name="gdrive_file_id" id="hwGdriveFileId" value="">
                     <small id="hwCurrentFileNote" class="text-primary font-weight-bold d-block mt-1"></small>
                 </div>
@@ -695,10 +708,14 @@ window.addEventListener('load', function () {
                     }
                     $note.text('Encrypted & saved to Drive ✓');
                     submitHw(fd);
-                }).catch(function (err) {
-                    $btn.prop('disabled', false).text(orig);
-                    $note.text('');
-                    notify((err && err.message) ? err.message : 'Google Drive upload failed.', false);
+                }).catch(function () {
+                    $note.text('Google Drive unavailable — saving file on server...');
+                    var fallbackFd = new FormData(formEl);
+                    fallbackFd.delete('gdrive_file_id');
+                    fallbackFd.delete('gdrive_enc_ticket');
+                    fallbackFd.delete('gdrive_orig_mime');
+                    fallbackFd.delete('gdrive_orig_size');
+                    submitHw(fallbackFd);
                 });
                 return;
             }

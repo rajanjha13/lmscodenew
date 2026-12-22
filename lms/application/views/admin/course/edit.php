@@ -227,6 +227,7 @@ $instructor_pic_url = $instructor_pic !== '' ? base_url('uploads/courses/' . $in
 			</div>
 
 			<form id="ceForm" enctype="multipart/form-data" onsubmit="return false;">
+				<input type="hidden" name="<?php echo $this->security->get_csrf_token_name(); ?>" value="<?php echo $this->security->get_csrf_hash(); ?>">
 				<input type="hidden" name="course_id" value="<?php echo $id; ?>">
 				<input type="hidden" name="variants_json" id="ce-variants-json" value="">
 				<input type="hidden" name="addon_groups_json" id="ce-addon-json" value="">
@@ -1200,6 +1201,8 @@ $instructor_pic_url = $instructor_pic !== '' ? base_url('uploads/courses/' . $in
 			dupBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Duplicating…';
 			var fd = new FormData();
 			fd.append('course_id', '<?php echo $id; ?>');
+			var csrfMatchDup = document.cookie.match(/(?:^|; )csrf_cookie_name=([^;]*)/);
+			fd.append('<?php echo $this->security->get_csrf_token_name(); ?>', csrfMatchDup ? decodeURIComponent(csrfMatchDup[1]) : '<?php echo $this->security->get_csrf_hash(); ?>');
 			fetch('<?php echo base_url('ajaxcall/duplicate_course'); ?>', {
 				method: 'POST',
 				body: fd,
@@ -1272,6 +1275,13 @@ $instructor_pic_url = $instructor_pic !== '' ? base_url('uploads/courses/' . $in
 		btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Saving…';
 
 		var fd = new FormData(document.getElementById('ceForm'));
+		var csrfCookieMatch = document.cookie.match(/(?:^|; )csrf_cookie_name=([^;]*)/);
+		var csrfTokName = '<?php echo $this->security->get_csrf_token_name(); ?>';
+		if (csrfCookieMatch && csrfCookieMatch[1]) {
+			fd.set(csrfTokName, decodeURIComponent(csrfCookieMatch[1]));
+		} else if (!fd.get(csrfTokName)) {
+			fd.set(csrfTokName, '<?php echo $this->security->get_csrf_hash(); ?>');
+		}
 		fetch('<?php echo base_url('ajaxcall/course_save_v2'); ?>', {
 			method: 'POST',
 			body: fd,

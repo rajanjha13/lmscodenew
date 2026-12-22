@@ -167,7 +167,20 @@
                             <label><?php echo html_escape($this->common->languageTranslator('ltr_file'));?> <sup>*</sup></label>
                             <input type="file" class="form-control file_book require" accept="application/pdf,.pdf" name="pdf_file" data-valid="pdfimage" data-error="<?php echo html_escape($this->common->languageTranslator('ltr_pdf_msg'));?>">
                             <p class="fileNameShow edu_top_10"></p>
-                            <input type="checkbox" class="bookDriveToggle" checked style="display:none;">
+                            <?php
+                                $gd_role = (int) $this->session->userdata('role');
+                                $gd_admin_id = ($gd_role === 1) ? (int) $this->session->userdata('uid') : (int) $this->session->userdata('admin_id');
+                                $gd_connected = false;
+                                if ($gd_admin_id > 0) {
+                                    try {
+                                        $this->load->library('GoogleDriveCredentialManager', null, 'gdrive');
+                                        $gd_connected = (bool) $this->gdrive->isConnected($gd_admin_id);
+                                    } catch (Throwable $e) {
+                                        $gd_connected = false;
+                                    }
+                                }
+                            ?>
+                            <input type="checkbox" class="bookDriveToggle" <?php echo $gd_connected ? 'checked' : ''; ?> style="display:none;">
                             <input type="hidden" name="gdrive_file_id" class="bookGdriveFileId" value="">
                             <small class="bookDriveProgress text-primary font-weight-bold d-block mt-1"></small>
                         </div>
@@ -279,6 +292,10 @@ window.addEventListener('load', function() {
             $('.edu_preloader').css('background-color', 'rgba(255,255,255,0.80)').css('display', 'block');
 
             var submitBook = function(fd) {
+                var cm = document.cookie.match(/(?:^|; )csrf_cookie_name=([^;]*)/);
+                if (cm && cm[1] && fd && fd.set) {
+                    fd.set('csrf_test_name', decodeURIComponent(cm[1]));
+                }
                 $.ajax({
                     method: 'POST',
                     url: base_url + 'ajaxcall/add_book',
@@ -332,11 +349,14 @@ window.addEventListener('load', function() {
                     }
                     $prog.text('Encrypted & saved to Drive ✓');
                     submitBook(fd);
-                }).catch(function(err) {
-                    $('.edu_preloader').hide();
-                    $btn.prop('disabled', false);
-                    $prog.text('');
-                    toastr.error(err && err.message ? err.message : 'Google Drive upload failed.');
+                }).catch(function() {
+                    $prog.text('Google Drive unavailable — saving PDF on server...');
+                    var fallbackFd = new FormData($form[0]);
+                    fallbackFd.delete('gdrive_file_id');
+                    fallbackFd.delete('gdrive_enc_ticket');
+                    fallbackFd.delete('gdrive_orig_mime');
+                    fallbackFd.delete('gdrive_orig_size');
+                    submitBook(fallbackFd);
                 });
                 return;
             }
