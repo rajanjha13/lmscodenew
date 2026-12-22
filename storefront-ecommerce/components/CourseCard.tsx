@@ -15,17 +15,17 @@ export function CourseCard({ course }: { course: CourseSummary }) {
     : 0;
   return (
     <div
-      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 340px' }}
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 460px' }}
       className="group w-full min-w-0 h-full bg-white border border-slate-200/90 rounded-xl sm:rounded-2xl shadow-sm overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-nex-brand/40"
     >
       <Link href={detailHref} className="block">
-        <div className="aspect-[16/10] bg-slate-100 overflow-hidden relative">
+        <div className="aspect-[4/5] bg-slate-100 overflow-hidden relative">
           {course.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={course.image}
               alt={course.name}
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+              className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-500"
               loading="lazy"
               decoding="async"
               fetchPriority="low"

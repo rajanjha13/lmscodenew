@@ -122,7 +122,7 @@ export default function CartPage() {
               <div key={l.id} className="nex-card p-4 flex items-start gap-4">
                 {l.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={l.image} alt={l.name} className="w-24 h-16 object-cover rounded-xl border border-nex-line" loading="lazy" decoding="async" />
+                  <img src={l.image} alt={l.name} className="w-16 h-20 object-cover object-top rounded-xl border border-nex-line shrink-0" loading="lazy" decoding="async" />
                 ) : null}
                 <div className="flex-1">
                   <Link href={`/course/?slug=${l.course_slug}`} className="font-semibold hover:text-nex-brand">{l.name}</Link>

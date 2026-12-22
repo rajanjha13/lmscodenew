@@ -54,10 +54,11 @@ export function ProductMediaGallery({ name, image, promoVideoUrl, media }: Props
   }, [open, items.length]);
 
   if (!current) {
-    return <div className="grid aspect-[16/10] place-items-center rounded-2xl border border-nex-line bg-white text-nex-muted">{name}</div>;
+    return <div className="mx-auto grid aspect-[4/5] max-w-[540px] place-items-center rounded-2xl border border-nex-line bg-white text-nex-muted">{name}</div>;
   }
 
   const youtubeId = current.type === 'youtube' ? getYouTubeId(current.url) : '';
+  const isVideo = current.type === 'youtube' && Boolean(youtubeId);
   const onPointerUp = (event: React.PointerEvent) => {
     if (pointerStart.current === null) return;
     const distance = event.clientX - pointerStart.current;
@@ -67,7 +68,7 @@ export function ProductMediaGallery({ name, image, promoVideoUrl, media }: Props
 
   const viewer = (fullscreen = false) => (
     <div
-      className={`relative grid place-items-center overflow-hidden bg-white ${fullscreen ? 'h-full w-full max-w-6xl rounded-xl' : 'aspect-[16/10] rounded-2xl border border-nex-line'}`}
+      className={`relative grid place-items-center overflow-hidden bg-white ${fullscreen ? 'h-full w-full max-w-6xl rounded-xl' : isVideo ? 'aspect-video w-full rounded-2xl border border-nex-line' : 'mx-auto aspect-[4/5] w-full max-w-[540px] rounded-2xl border border-nex-line'}`}
       onPointerDown={(event) => { pointerStart.current = event.clientX; }}
       onPointerUp={onPointerUp}
     >
@@ -100,9 +101,9 @@ export function ProductMediaGallery({ name, image, promoVideoUrl, media }: Props
         {items.map((item, index) => {
           const videoId = item.type === 'youtube' ? getYouTubeId(item.url) : '';
           const thumb = item.thumbnail_url || (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : item.url);
-          return <button key={`${item.id}-${index}`} type="button" onClick={() => setActive(index)} aria-label={`View media ${index + 1}`} className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-white md:h-20 md:w-full ${active === index ? 'border-nex-brand' : 'border-nex-line'}`}>
+          return <button key={`${item.id}-${index}`} type="button" onClick={() => setActive(index)} aria-label={`View media ${index + 1}`} className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white md:aspect-[4/5] md:h-auto md:w-full ${active === index ? 'border-nex-brand' : 'border-nex-line'}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumb} alt="" className="h-full w-full object-contain" loading="lazy" decoding="async" />
+            <img src={thumb} alt="" className="h-full w-full object-cover object-top" loading="lazy" decoding="async" />
             {item.type === 'youtube' ? <span className="absolute inset-0 grid place-items-center"><span className="grid h-7 w-7 place-items-center rounded-full bg-red-600 text-xs text-white">▶</span></span> : null}
           </button>;
         })}
