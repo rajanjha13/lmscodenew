@@ -668,7 +668,9 @@
         if (u.includes('gdrive_material/') || u.includes('/stream/')) return u;
         if (u.endsWith('/')) {
             if (!fn) return '';
-            return u + (fn.includes('/') ? fn : encodeURIComponent(fn));
+            let safeFn = fn;
+            try { safeFn = decodeURIComponent(fn); } catch (_) {}
+            return u + (safeFn.includes('/') ? safeFn : encodeURIComponent(safeFn));
         }
         return u;
     }

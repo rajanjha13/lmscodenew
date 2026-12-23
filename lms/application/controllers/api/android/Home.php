@@ -3781,6 +3781,9 @@ function checkActiveLiveClass() {
     		        } else {
     		            $row['materialType'] = $matType;
     		            $row['url']          = base_url($matType === 'book' ? 'uploads/book/' : 'uploads/notes/');
+    		            if ($rawFileName !== '' && strpos($rawFileName, '/') === false) {
+    		                $row['fileName'] = rawurlencode($rawFileName);
+    		            }
     		        }
     		    };
     		    $book_pdf =$this->db_model->select_data('id,admin_id as adminId, title, batch, topic, subject, file_name as fileName,  status, added_by as addedBy, added_at as addedAt','book_pdf use index (id)',array('status'=>1,'batch'=>$data['batch_id']),'',array('id','desc'),$like);
@@ -3800,6 +3803,10 @@ function checkActiveLiveClass() {
     		    if(!empty($newexampaper)){
     		        foreach($newexampaper as $key=>$value){
     		            $newexampaper[$key]['url']= base_url('uploads/oldpaper/');
+    		            $opFn = (string)($value['fileName'] ?? '');
+    		            if ($opFn !== '' && strpos($opFn, '/') === false) {
+    		                $newexampaper[$key]['fileName'] = rawurlencode($opFn);
+    		            }
     		        }
     		    }
     		    

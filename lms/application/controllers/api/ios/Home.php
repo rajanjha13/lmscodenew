@@ -2621,12 +2621,16 @@ public function otherBatchData($data){
     		    if(!empty($book_pdf)){
     		        foreach($book_pdf as $key=>$value){
     		            $book_pdf[$key]['url']= base_url('uploads/book/');
+    		            $bFn = (string)($value['fileName'] ?? '');
+    		            if ($bFn !== '' && strpos($bFn, '/') === false) $book_pdf[$key]['fileName'] = rawurlencode($bFn);
     		        }
     		    }
     		    $notes_pdf =$this->db_model->select_data('id,admin_id as adminId, title, batch, topic, subject, file_name as fileName,  status, added_by as addedBy, added_at as addedAt','notes_pdf use index (id)',array('status'=>1,'batch'=>$data['batch_id']),'',array('id','desc'),$like);
     		    if(!empty($notes_pdf)){
     		        foreach($notes_pdf as $key=>$value){
     		            $notes_pdf[$key]['url']= base_url('uploads/notes/');
+    		            $nFn = (string)($value['fileName'] ?? '');
+    		            if ($nFn !== '' && strpos($nFn, '/') === false) $notes_pdf[$key]['fileName'] = rawurlencode($nFn);
     		        }
     		    }
     		    
@@ -2634,6 +2638,8 @@ public function otherBatchData($data){
     		    if(!empty($newexampaper)){
     		        foreach($newexampaper as $key=>$value){
     		            $newexampaper[$key]['url']= base_url('uploads/oldpaper/');
+    		            $opFn = (string)($value['fileName'] ?? '');
+    		            if ($opFn !== '' && strpos($opFn, '/') === false) $newexampaper[$key]['fileName'] = rawurlencode($opFn);
     		        }
     		    }
     		    
