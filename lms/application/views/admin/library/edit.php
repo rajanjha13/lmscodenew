@@ -18,8 +18,8 @@ $c = $course ?: array(
 	.libe-bar .crumbs { font-size: 12px; color: #64748b; }
 	.libe-bar .crumbs a { color: #0f172a; }
 	.libe-grid { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
-	@media (min-width: 1100px) { .libe-grid { grid-template-columns: 380px minmax(0, 1fr); } }
-	.libe-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
+	@media (min-width: 1100px) { .libe-grid { grid-template-columns: 340px minmax(0, 1fr); } }
+	.libe-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; min-width: 0; overflow: hidden; }
 	.libe-card h3 { font-size: 14px; font-weight: 700; color: #0f172a; margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;
 		display: flex; gap: 8px; align-items: center; }
 	.libe-card h3 .badge { background: #facc15; color: #0f172a; font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 800; letter-spacing: .5px; }
@@ -111,9 +111,9 @@ $c = $course ?: array(
 
 	.libe-resources { display: flex; flex-direction: column; gap: 10px; }
 	.libe-resource {
-		display: grid; gap: 10px; grid-template-columns: 1fr 150px 40px;
+		display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) 128px auto;
 		background: #fff; border: 1.5px solid #e2e8f0; border-radius: 10px;
-		padding: 10px 12px; align-items: center;
+		padding: 10px 12px; align-items: center; min-width: 0;
 		transition: border-color .15s, box-shadow .15s, transform .12s;
 	}
 	.libe-resource:hover { border-color: #cbd5e1; box-shadow: 0 2px 6px rgba(15,23,42,.05); }
@@ -122,7 +122,7 @@ $c = $course ?: array(
 		box-shadow: 0 0 0 4px rgba(11,61,145,.1), 0 1px 3px rgba(15,23,42,.04);
 	}
 	.libe-resource input {
-		width: 100%; border: 1px solid #e2e8f0; border-radius: 8px;
+		width: 100%; min-width: 0; border: 1px solid #e2e8f0; border-radius: 8px;
 		padding: 8px 10px; font-size: 13px; background: #f8fafc; color: #0f172a;
 		transition: border-color .15s, background .15s;
 	}
@@ -132,14 +132,20 @@ $c = $course ?: array(
 		box-shadow: 0 0 0 3px rgba(11,61,145,.12);
 	}
 	.libe-resource input::placeholder { color: #94a3b8; }
-	.libe-resource .url-line { display: grid; gap: 8px; grid-template-columns: 1.4fr 1fr; }
+	.libe-resource .url-line { display: grid; gap: 8px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-width: 0; }
 	.libe-resource .del-btn {
 		background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;
-		border-radius: 8px; cursor: pointer; padding: 8px 10px;
+		border-radius: 8px; cursor: pointer; padding: 8px 12px;
+		font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
 		transition: background .15s, color .15s, transform .12s;
-		display: inline-flex; align-items: center; justify-content: center;
+		display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 	}
-	.libe-resource .del-btn:hover { background: #b91c1c; color: #fff; transform: scale(1.05); }
+	.libe-resource .del-btn:hover { background: #b91c1c; color: #fff; transform: scale(1.03); }
+	@media (max-width: 900px) {
+		.libe-resource { grid-template-columns: minmax(0, 1fr); }
+		.libe-resource .url-line { grid-template-columns: minmax(0, 1fr); }
+		.libe-resource .del-btn { width: 100%; }
+	}
 	.libe-add-resource {
 		background: #ecfeff; border: 1px dashed #67e8f9; color: #0e7490; padding: 10px; border-radius: 8px; text-align: center; cursor: pointer;
 		font-weight: 600; font-size: 13px;
@@ -284,7 +290,7 @@ $c = $course ?: array(
 										<input type="text" class="label-input" value="<?php echo html_escape($s['label']); ?>" placeholder="Section label, e.g. Semester 1 Resources">
 										<div class="actions">
 											<button type="button" onclick="libeSaveSection(this)"><i class="fas fa-check"></i> Save</button>
-											<button type="button" class="danger" onclick="libeDeleteSection(this)"><i class="fas fa-trash"></i></button>
+											<button type="button" class="danger" onclick="libeDeleteSection(this)" title="Delete section"><i class="fas fa-trash" aria-hidden="true"></i> Delete</button>
 										</div>
 									</div>
 									<div class="body">
@@ -474,15 +480,21 @@ $c = $course ?: array(
 
 	window.libeDeleteResource = function (btn) {
 		var row = btn.closest('.libe-resource');
-		var id  = row.dataset.resourceId || '0';
-		if (id === '0') { row.remove(); return; }
-		if (!confirm('Delete this resource link?')) return;
-		var fd = new FormData(); fd.append('id', id);
+		var id  = row ? (row.dataset.resourceId || '0') : '0';
+		if (id === '0') { if (row) row.remove(); return; }
+		if (!confirm('Delete this resource PDF / link?')) return;
+		var fd = new FormData();
+		fd.append('id', id);
+		var cm = document.cookie.match(/(?:^|; )csrf_cookie_name=([^;]*)/);
+		if (cm && cm[1]) fd.append('csrf_test_name', decodeURIComponent(cm[1]));
+		btn.disabled = true;
 		fetch('<?php echo base_url('ajaxcall/library_resource_delete'); ?>', { method: 'POST', body: fd, credentials: 'same-origin' })
-			.then(function (r) { return r.json(); }).then(function (j) {
+			.then(function (r) { return r.json(); })
+			.then(function (j) {
 				if (j && j.status === '1') { row.remove(); toast('Deleted.'); }
-				else toast((j && j.msg) || 'Failed', true);
-			});
+				else { btn.disabled = false; toast((j && j.msg) || 'Delete failed.', true); }
+			})
+			.catch(function () { btn.disabled = false; toast('Network error while deleting resource.', true); });
 	};
 })();
 </script>
