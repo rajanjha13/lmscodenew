@@ -63,13 +63,12 @@ if (!function_exists('nexedu_livekit_upsert_setting')) {
 
 if (!function_exists('nexedu_livekit_get_config')) {
     /**
-     * Returns normalized live class provider settings.
-     * Defaults to `jitsi` so existing Jitsi live classes remain unaffected.
+     * Returns normalized live class provider settings from `general_settings`.
+     * Uses `livekit` only when selected (or defaulted while configured);
+     * falls back cleanly to `jitsi` when selected or when LiveKit keys are missing.
      */
     function nexedu_livekit_get_config($ci)
     {
-        $provider = 'livekit';
-
         $envWs = trim((string)(getenv('LIVEKIT_WS_URL') ?: ''));
         $envKey = trim((string)(getenv('LIVEKIT_API_KEY') ?: ''));
         $envSecret = trim((string)(getenv('LIVEKIT_API_SECRET') ?: ''));
@@ -84,9 +83,17 @@ if (!function_exists('nexedu_livekit_get_config')) {
 
         $isConfigured = ($wsUrl !== '' && preg_match('/^wss:\/\/[^\/\s]+/i', $wsUrl) && $apiKey !== '' && strlen($apiSecret) >= 16);
 
+        $rawProvider = strtolower(trim((string)nexedu_livekit_get_setting($ci, 'live_class_provider', '')));
+        if (!in_array($rawProvider, array('jitsi', 'livekit'), true)) {
+            $provider = $isConfigured ? 'livekit' : 'jitsi';
+        } else {
+            $provider = $rawProvider;
+        }
+        $effectiveProvider = ($provider === 'livekit' && $isConfigured) ? 'livekit' : 'jitsi';
+
         return array(
             'provider'          => $provider,
-            'effectiveProvider' => 'livekit',
+            'effectiveProvider' => $effectiveProvider,
             'wsUrl'             => $wsUrl,
             'apiKey'            => $apiKey,
             'apiSecret'         => $apiSecret,
