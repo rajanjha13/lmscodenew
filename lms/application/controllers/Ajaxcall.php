@@ -509,6 +509,12 @@ class Ajaxcall extends CI_Controller{
         // Save duplicated course as Draft / Hidden so admin can edit before publishing
         if (array_key_exists('is_published', $copy)) $copy['is_published'] = 0;
         if (array_key_exists('status', $copy)) $copy['status'] = 0;
+        // Clone cover image to its own independent file so editing/replacing the copy
+        // can never delete the original course's image.
+        if (!empty($copy['image'])) {
+            $clonedCover = $this->_clone_course_product_image($copy['image']);
+            if ($clonedCover !== '') $copy['image'] = $clonedCover;
+        }
         $now = date('Y-m-d H:i:s');
         if (array_key_exists('created_at', $copy)) $copy['created_at'] = $now;
         if (array_key_exists('updated_at', $copy)) $copy['updated_at'] = $now;
@@ -516,6 +522,9 @@ class Ajaxcall extends CI_Controller{
         $ok = $this->db->insert('courses', $copy);
         $newId = $ok ? (int) $this->db->insert_id() : 0;
         if ($newId <= 0) {
+            if (!empty($copy['image']) && $copy['image'] !== ($src['image'] ?? '')) {
+                $this->_delete_course_product_image($copy['image']);
+            }
             echo json_encode(array('status' => '0', 'msg' => 'Failed to duplicate course.'));
             return;
         }
@@ -527,6 +536,10 @@ class Ajaxcall extends CI_Controller{
             foreach ($relRows as $rr) {
                 unset($rr['id']);
                 $rr['course_id'] = $newId;
+                if ($relTbl === 'course_media' && isset($rr['media_type']) && (string) $rr['media_type'] === 'image' && !empty($rr['file_name'])) {
+                    $clonedMedia = $this->_clone_course_product_image($rr['file_name']);
+                    if ($clonedMedia !== '') $rr['file_name'] = $clonedMedia;
+                }
                 if (array_key_exists('created_at', $rr)) $rr['created_at'] = $now;
                 if (array_key_exists('updated_at', $rr)) $rr['updated_at'] = $now;
                 $this->db->insert($relTbl, $rr);
@@ -1175,9 +1188,11 @@ class Ajaxcall extends CI_Controller{
         return 'https://www.youtube.com/watch?v=' . $id;
     }
 
-    /** Strict image-only uploader for product covers and gallery images. */
+    /** Strict image-only uploader for product covers and gallery images (auto-converts JPG/PNG to compressed WebP). */
     private function _upload_course_product_image($field)
     {
+        $uploadDir = rtrim(FCPATH, '/\\') . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'courses' . DIRECTORY_SEPARATOR;
+        if (!is_dir($uploadDir)) @mkdir($uploadDir, 0775, true);
         $config = array(
             'upload_path'      => 'uploads/courses/',
             'allowed_types'    => 'jpg|jpeg|png|webp',
@@ -1192,13 +1207,47 @@ class Ajaxcall extends CI_Controller{
             return array('status' => '0', 'msg' => strip_tags($this->upload->display_errors('', '')));
         }
         $data = $this->upload->data();
-        return (string) $data['file_name'];
+        $fname = (string) $data['file_name'];
+        $absPath = $uploadDir . $fname;
+        $webpHelper = APPPATH . 'helpers/webp_upload_helper.php';
+        if (is_file($absPath) && is_file($webpHelper)) {
+            require_once $webpHelper;
+            if (function_exists('webp_convert_file')) {
+                $conv = webp_convert_file($absPath, 82, 1600);
+                if ($conv !== '' && is_file($conv)) {
+                    $fname = basename($conv);
+                }
+            }
+        }
+        return $fname;
     }
 
+    /** Copy a course image file to a unique filename so duplicated courses don't share files on disk. */
+    private function _clone_course_product_image($file_name)
+    {
+        $name = basename((string) $file_name);
+        if ($name === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $name)) return '';
+        $dir = rtrim(FCPATH, '/\\') . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'courses' . DIRECTORY_SEPARATOR;
+        $src = $dir . $name;
+        if (!is_file($src)) return '';
+        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION) ?: 'webp');
+        $newName = md5(uniqid('course_copy_', true) . mt_rand()) . '.' . $ext;
+        return @copy($src, $dir . $newName) ? $newName : '';
+    }
+
+    /** Only unlink a course image when no other course or course_media row still references it. */
     private function _delete_course_product_image($file_name)
     {
         $name = basename((string) $file_name);
         if ($name === '' || !preg_match('/^[A-Za-z0-9._-]+$/', $name)) return false;
+        if ($this->db->table_exists('courses')) {
+            $refCourses = (int) $this->db->where('image', $name)->count_all_results('courses');
+            if ($refCourses > 0) return false;
+        }
+        if ($this->db->table_exists('course_media')) {
+            $refMedia = (int) $this->db->where('file_name', $name)->count_all_results('course_media');
+            if ($refMedia > 0) return false;
+        }
         $path = rtrim(FCPATH, '/\\') . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'courses' . DIRECTORY_SEPARATOR . $name;
         return is_file($path) ? @unlink($path) : false;
     }
