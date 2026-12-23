@@ -30,6 +30,19 @@
         .library_doc_title{font-weight:700;color:#22304a;font-size:12px;line-height:1.2;min-height:auto;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
         .library_empty_state{padding:20px;text-align:center;background:#fff;border:1px dashed #d0d7e2;border-radius:10px;color:#667085}
         @media (max-width:767px){.library_filter_card{padding:12px 12px 0}}
+        #book_folder_container { overflow-x: hidden; padding: 0 8px; }
+        #book_folder_container .row { margin-left: -8px; margin-right: -8px; }
+        #book_folder_container .row > [class*="col-"] { padding-left: 8px; padding-right: 8px; }
+        #book_folder_container p.actions_wrap { display: inline-flex !important; align-items: center; gap: 6px; margin: 0 !important; flex-wrap: nowrap; }
+        #book_folder_container p.actions_wrap a { display: inline-flex !important; align-items: center; justify-content: center; gap: 5px; height: 34px; padding: 0 11px; border-radius: 8px; font-size: 12px; font-weight: 700; text-decoration: none !important; cursor: pointer; white-space: nowrap; transition: filter .15s, transform .12s; }
+        #book_folder_container p.actions_wrap a:hover { filter: brightness(0.94); transform: translateY(-1px); }
+        #book_folder_container p.actions_wrap a i { width: auto !important; height: auto !important; line-height: 1 !important; background: transparent !important; color: inherit !important; margin: 0 !important; font-size: 13px !important; }
+        #book_folder_container p.actions_wrap a.btn_edit { background: #e0f2fe !important; color: #0369a1 !important; border: 1px solid #bae6fd !important; }
+        #book_folder_container p.actions_wrap a.btn_edit::after { content: 'Edit'; }
+        #book_folder_container p.actions_wrap a.btn_view { background: #ecfeff !important; color: #0e7490 !important; border: 1px solid #a5f3fc !important; }
+        #book_folder_container p.actions_wrap a.btn_view::after { content: 'View'; }
+        #book_folder_container p.actions_wrap a.btn_delete { background: #fef2f2 !important; color: #b91c1c !important; border: 1px solid #fecaca !important; }
+        #book_folder_container p.actions_wrap a.btn_delete::after { content: 'Delete'; }
         </style>
 
         <?php if($role == 'student'){ ?>
