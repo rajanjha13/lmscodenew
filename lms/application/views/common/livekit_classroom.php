@@ -818,6 +818,10 @@ $localSdkUrl = base_url('assets/js/livekit-client.umd.min.js');
         if (!CONFIG.isTeacher || !CONFIG.moderateUrl || !CONFIG.roomName) return;
         try {
           const body = new URLSearchParams(Object.assign({ room: CONFIG.roomName }, params));
+          const lkCsrfName = <?php echo json_encode($this->security->get_csrf_token_name()); ?>;
+          const lkCsrfMatch = document.cookie.match(/(?:^|; )csrf_cookie_name=([^;]*)/);
+          const lkCsrfVal = lkCsrfMatch ? decodeURIComponent(lkCsrfMatch[1]) : <?php echo json_encode($this->security->get_csrf_hash()); ?>;
+          if (lkCsrfVal && !body.has(lkCsrfName)) body.set(lkCsrfName, lkCsrfVal);
           fetch(CONFIG.moderateUrl, {
             method: 'POST',
             credentials: 'same-origin',

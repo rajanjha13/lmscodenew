@@ -249,6 +249,12 @@ $tag_csv  = implode(', ', array_map(function ($t) { return $t['name']; }, $tags)
         fd.append('content_html_b64', toBase64(getContent()));
         fd.delete('content_html');     /* remove raw HTML from payload */
 
+        /* Explicitly attach live CSRF token (also covered globally by admin_footer) */
+        var csrfName = '<?php echo $this->security->get_csrf_token_name(); ?>';
+        var csrfMatch = document.cookie.match(/(?:^|; )csrf_cookie_name=([^;]*)/);
+        var csrfVal = csrfMatch ? decodeURIComponent(csrfMatch[1]) : '<?php echo $this->security->get_csrf_hash(); ?>';
+        if (csrfVal && !fd.has(csrfName)) fd.set(csrfName, csrfVal);
+
         fetch(SAVE_URL, {
             method      : 'POST',
             body        : fd,

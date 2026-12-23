@@ -42,14 +42,57 @@ $student_needs_charts = in_array($student_route, array('dashboard', 'dashboard_s
 <script src="<?php echo base_url();?>assets/js/jquery.min.js"></script>
 <script>
 window.NEX_CSRF = {name: <?php echo json_encode($this->security->get_csrf_token_name()); ?>, value: <?php echo json_encode($this->security->get_csrf_hash()); ?>};
-if (window.jQuery) { jQuery.ajaxPrefilter(function(options) {
-  if (!window.NEX_CSRF || !window.NEX_CSRF.value) return;
-  var method=(options.type||options.method||'GET').toUpperCase();
-  if (method==='GET' || /\/api\//.test(options.url||'')) return;
-  if (options.data instanceof FormData) options.data.set(window.NEX_CSRF.name, window.NEX_CSRF.value);
-  else if (typeof options.data==='string') options.data += (options.data?'&':'')+encodeURIComponent(window.NEX_CSRF.name)+'='+encodeURIComponent(window.NEX_CSRF.value);
-  else options.data=jQuery.extend({},options.data||{}, {[window.NEX_CSRF.name]:window.NEX_CSRF.value});
-}); }
+(function(){
+  function nexCsrfCookie(n){var m=document.cookie.match(new RegExp('(?:^|; )'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'=([^;]*)'));return m?decodeURIComponent(m[1]):'';}
+  function nexCsrfVal(){return nexCsrfCookie(<?php echo json_encode($this->config->item('csrf_cookie_name') ?: 'csrf_cookie_name'); ?>)||(window.NEX_CSRF&&window.NEX_CSRF.value)||'';}
+  function nexCsrfSameOrigin(u){try{var p=new URL(u||'',window.location.href);return p.origin===window.location.origin&&!/\/api\//.test(p.pathname);}catch(e){return false;}}
+  window.nexGetCsrfToken=nexCsrfVal;
+  if(window.jQuery){jQuery.ajaxPrefilter(function(options){
+    var val=nexCsrfVal(); if(!window.NEX_CSRF||!val) return;
+    var method=(options.type||options.method||'GET').toUpperCase();
+    if(method==='GET'||method==='HEAD'||method==='OPTIONS'||!nexCsrfSameOrigin(options.url||'')) return;
+    var n=window.NEX_CSRF.name;
+    if(options.data instanceof FormData){if(!options.data.has(n)) options.data.set(n,val);}
+    else if(typeof options.data==='string'){if(options.data.indexOf(encodeURIComponent(n)+'=')===-1) options.data+=(options.data?'&':'')+encodeURIComponent(n)+'='+encodeURIComponent(val);}
+    else{options.data=jQuery.extend({},options.data||{}); if(options.data[n]==null) options.data[n]=val;}
+  });}
+  if(window.fetch&&!window.__nexFetchCsrfWrapped){
+    window.__nexFetchCsrfWrapped=true;
+    var origFetch=window.fetch.bind(window);
+    window.fetch=function(input,init){
+      try{
+        var opts=init?Object.assign({},init):{};
+        var url=(typeof input==='string')?input:(input&&input.url?input.url:'');
+        var method=((opts.method)||(input&&input.method)||'GET').toUpperCase();
+        var val=nexCsrfVal();
+        if(val&&window.NEX_CSRF&&method!=='GET'&&method!=='HEAD'&&method!=='OPTIONS'&&nexCsrfSameOrigin(url)){
+          var n=window.NEX_CSRF.name;
+          var ct='';
+          if(opts.headers){
+            if(typeof opts.headers.get==='function') ct=opts.headers.get('content-type')||'';
+            else{for(var hk in opts.headers){if(hk.toLowerCase()==='content-type') ct=String(opts.headers[hk]||'');}}
+          }
+          if(opts.body instanceof FormData){if(!opts.body.has(n)) opts.body.set(n,val);}
+          else if(typeof URLSearchParams!=='undefined'&&opts.body instanceof URLSearchParams){if(!opts.body.has(n)) opts.body.set(n,val);}
+          else if(typeof opts.body==='string'){if(ct.toLowerCase().indexOf('application/json')===-1&&opts.body.indexOf(encodeURIComponent(n)+'=')===-1) opts.body+=(opts.body?'&':'')+encodeURIComponent(n)+'='+encodeURIComponent(val);}
+          else if(opts.body==null){var nfd=new FormData(); nfd.append(n,val); opts.body=nfd;}
+        }
+        return origFetch(input,opts);
+      }catch(e){return origFetch(input,init);}
+    };
+  }
+  document.addEventListener('submit',function(ev){
+    var f=ev.target; if(!f||f.tagName!=='FORM') return;
+    if((f.getAttribute('method')||'GET').toUpperCase()!=='POST') return;
+    var act=f.getAttribute('action')||''; if(act&&/^javascript:/i.test(act)) return;
+    if(!nexCsrfSameOrigin(act||window.location.href)) return;
+    var val=nexCsrfVal(); if(!window.NEX_CSRF||!val) return;
+    var n=window.NEX_CSRF.name;
+    var inp=f.querySelector('input[name="'+n+'"]');
+    if(!inp){inp=document.createElement('input');inp.type='hidden';inp.name=n;f.appendChild(inp);}
+    inp.value=val;
+  },true);
+})();
 </script>
 
 <script src="<?php echo base_url();?>assets/js/bootstrap.min.js"></script>
