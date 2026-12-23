@@ -666,7 +666,10 @@
         const fn = String(item.fileName || item.file_name || '');
         if (!u) return '';
         if (u.includes('gdrive_material/') || u.includes('/stream/')) return u;
-        if (u.endsWith('/')) return u + fn;
+        if (u.endsWith('/')) {
+            if (!fn) return '';
+            return u + (fn.includes('/') ? fn : encodeURIComponent(fn));
+        }
         return u;
     }
 
@@ -1880,8 +1883,9 @@
                     saveBtn.className = 'btn-dl done';
                     if (localUrl) frame.src = localUrl + '#toolbar=0&navpanes=0';
                 }
-            } catch (_) {
+            } catch (err) {
                 saveBtn.textContent = 'Retry Download';
+                showToast('Could not load PDF: ' + ((err && err.message) ? err.message : 'Error'), 'err');
             } finally {
                 saveBtn.disabled = false;
             }

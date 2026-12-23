@@ -503,8 +503,9 @@ class OfflineVault {
             const fileSize = fs.statSync(filePath).size;
             const rangeHeader = request.headers.get('range') || '';
 
+            const isPdf = safeId.startsWith('pdf_');
             let start = 0;
-            let end = Math.min(fileSize - 1, CHUNK_SIZE - 1);
+            let end = isPdf ? (fileSize - 1) : Math.min(fileSize - 1, CHUNK_SIZE - 1);
             let isPartial = end < (fileSize - 1);
 
             const m = /^bytes=(\d+)-(\d*)$/i.exec(rangeHeader.trim());
@@ -514,7 +515,7 @@ class OfflineVault {
                 if (m[2] !== '') {
                     end = Math.min(fileSize - 1, parseInt(m[2], 10));
                 } else {
-                    end = Math.min(fileSize - 1, start + CHUNK_SIZE - 1);
+                    end = isPdf ? (fileSize - 1) : Math.min(fileSize - 1, start + CHUNK_SIZE - 1);
                 }
             }
 
@@ -601,8 +602,9 @@ class OfflineVault {
                 : fs.statSync(filePath).size;
             const rangeHeader = (req.headers && req.headers.range) ? String(req.headers.range) : '';
 
+            const isPdf = safeId.startsWith('pdf_');
             let start = 0;
-            let end = Math.min(fileSize - 1, CHUNK_SIZE - 1);
+            let end = isPdf ? (fileSize - 1) : Math.min(fileSize - 1, CHUNK_SIZE - 1);
             let isPartial = end < (fileSize - 1);
 
             const m = /^bytes=(\d+)-(\d*)$/i.exec(rangeHeader.trim());
@@ -612,7 +614,7 @@ class OfflineVault {
                 if (m[2] !== '') {
                     end = Math.min(fileSize - 1, parseInt(m[2], 10));
                 } else {
-                    end = Math.min(fileSize - 1, start + CHUNK_SIZE - 1);
+                    end = isPdf ? (fileSize - 1) : Math.min(fileSize - 1, start + CHUNK_SIZE - 1);
                 }
             }
 

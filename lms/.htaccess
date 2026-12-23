@@ -25,8 +25,8 @@ RewriteRule "(^|/)(?:\.env(?:\..*)?|composer\.(?:json|lock)|package(?:-lock)?\.j
 # Security Headers
 # ============================================================
 <IfModule mod_headers.c>
-    # Prevent clickjacking - only allow this site in iframes on same origin
-    Header always set X-Frame-Options "SAMEORIGIN"
+    # Prevent clickjacking on LMS HTML pages - allow study PDFs/signed material streams in Electron app iframe
+    Header always set X-Frame-Options "SAMEORIGIN" "expr=%{REQUEST_URI} !~ m#^/(uploads/(book|notes|homework|oldpaper)/|gdrive_material/|homework/file/)#"
     # Prevent MIME type sniffing
     Header always set X-Content-Type-Options "nosniff"
     # Enable XSS filter in browsers
