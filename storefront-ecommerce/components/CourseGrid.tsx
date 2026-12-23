@@ -44,7 +44,7 @@ export function CourseGrid({ title, subtitle, courses, emptyHint, variant = 'def
   }, [visibleCount, courses.length]);
 
   const sectionPad = variant === 'catalog' ? 'py-5 md:py-8' : 'nex-section';
-  const grid = 'grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4';
+  const grid = 'grid grid-cols-2 items-start gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4';
   const shownCourses = courses.slice(0, visibleCount);
   const hasMore = visibleCount < courses.length;
 

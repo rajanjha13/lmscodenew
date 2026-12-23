@@ -18,8 +18,8 @@ export function CourseCard({ course }: { course: CourseSummary }) {
   const hasTopBar = Boolean(catLabel || cardBadges.length > 0);
   return (
     <div
-      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 440px' }}
-      className="group w-full min-w-0 h-full bg-white border border-slate-200/85 rounded-2xl shadow-sm overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-nex-brand/40"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 360px' }}
+      className="group w-full min-w-0 bg-white border border-slate-200/85 rounded-2xl shadow-sm overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-nex-brand/40"
     >
       {hasTopBar ? (
         <div className="flex items-center justify-between gap-2 px-2.5 pt-2.5 sm:px-3 sm:pt-3 min-w-0">
@@ -46,31 +46,19 @@ export function CourseCard({ course }: { course: CourseSummary }) {
       ) : null}
 
       <Link href={detailHref} className={`block px-2.5 sm:px-3 ${hasTopBar ? 'pt-2' : 'pt-2.5 sm:pt-3'}`}>
-        <div className="aspect-[4/5] w-full rounded-xl bg-slate-50 overflow-hidden relative border border-slate-100 flex items-center justify-center">
+        <div className="w-full rounded-xl bg-slate-50 overflow-hidden relative border border-slate-100">
           {course.image ? (
-            <>
-              {/* Ambient blurred backdrop so 16:9 / 1:1 banners blend smoothly inside 4:5 cards */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={course.image}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-25"
-                loading="lazy"
-                decoding="async"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={course.image}
-                alt={course.name}
-                className="relative z-[1] w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.03]"
-                loading="lazy"
-                decoding="async"
-                fetchPriority="low"
-              />
-            </>
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={course.image}
+              alt={course.name}
+              className="block w-full h-auto transition-transform duration-500 group-hover:scale-[1.03]"
+              loading="lazy"
+              decoding="async"
+              fetchPriority="low"
+            />
           ) : (
-            <div className="absolute inset-0 grid place-items-center text-nex-muted text-xs sm:text-sm font-semibold px-3 text-center">
+            <div className="aspect-[4/5] w-full grid place-items-center text-nex-muted text-xs sm:text-sm font-semibold px-3 text-center">
               {course.name.slice(0, 36)}
             </div>
           )}

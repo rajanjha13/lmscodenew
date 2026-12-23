@@ -68,7 +68,7 @@ export function ProductMediaGallery({ name, image, promoVideoUrl, media }: Props
 
   const viewer = (fullscreen = false) => (
     <div
-      className={`relative grid place-items-center overflow-hidden bg-white ${fullscreen ? 'h-full w-full max-w-6xl rounded-xl' : isVideo ? 'aspect-video w-full rounded-2xl border border-nex-line' : 'mx-auto aspect-[4/5] w-full max-w-[540px] rounded-2xl border border-nex-line'}`}
+      className={`relative flex items-center justify-center overflow-hidden bg-white ${fullscreen ? 'h-full w-full max-w-6xl rounded-xl' : isVideo ? 'aspect-video w-full rounded-2xl border border-nex-line' : 'mx-auto w-full max-w-[680px] rounded-2xl border border-nex-line'}`}
       onPointerDown={(event) => { pointerStart.current = event.clientX; }}
       onPointerUp={onPointerUp}
     >
@@ -85,7 +85,7 @@ export function ProductMediaGallery({ name, image, promoVideoUrl, media }: Props
       ) : (
         <button type="button" onClick={() => setOpen(true)} className="group h-full w-full cursor-zoom-in overflow-hidden" aria-label={`Open ${name} image viewer`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={current.url} alt={name} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110" loading="eager" decoding="async" fetchPriority="high" />
+          <img src={current.url} alt={name} className={`block w-full object-contain transition-transform duration-300 group-hover:scale-105 ${fullscreen ? 'h-full' : 'h-auto max-h-[580px]'}`} loading="eager" decoding="async" fetchPriority="high" />
         </button>
       )}
       {items.length > 1 ? <>

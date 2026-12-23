@@ -153,7 +153,7 @@ export function HorizontalCourseStrip({
       ) : (
         <div
           ref={railRef}
-          className="nex-course-strip flex items-stretch gap-5 overflow-x-auto pb-4 scroll-smooth"
+          className="nex-course-strip flex items-start gap-5 overflow-x-auto pb-4 scroll-smooth"
           role="region"
           aria-label={`${title} courses`}
           tabIndex={0}
