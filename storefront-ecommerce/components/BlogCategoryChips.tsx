@@ -13,6 +13,7 @@ export interface CategoryChip {
 
 interface Props {
   cats: CategoryChip[];
+  activeSlug?: string;
   /** How many chips to keep visible on mobile before the "Show more" toggle. */
   mobileVisible?: number;
 }
@@ -32,7 +33,7 @@ interface Props {
  *   • Tablets and up always see the full wrap-grid because vertical space
  *     is plentiful.
  */
-export function BlogCategoryChips({ cats, mobileVisible = 6 }: Props) {
+export function BlogCategoryChips({ cats, activeSlug = '', mobileVisible = 6 }: Props) {
   const [expanded, setExpanded] = useState(false);
 
   if (!cats || cats.length === 0) return null;
@@ -47,17 +48,19 @@ export function BlogCategoryChips({ cats, mobileVisible = 6 }: Props) {
     ? cats.slice(0, mobileVisible)
     : cats;
 
+  const isAllActive = !activeSlug;
   return (
     <div className="mt-6 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-2">
       <Link
-        href="/blog"
-        className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-2xl border border-nex-ink/15 bg-white px-4 py-2.5 text-sm font-semibold text-nex-ink shadow-sm transition hover:border-nex-brand hover:text-nex-brand md:col-span-1 md:inline-flex md:w-auto md:justify-start md:rounded-full"
+        href="/blog/"
+        aria-current={isAllActive ? 'true' : undefined}
+        className={`col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-2xl border px-4 py-2.5 text-sm font-semibold shadow-sm transition md:col-span-1 md:inline-flex md:w-auto md:justify-start md:rounded-full ${isAllActive ? 'border-nex-brand bg-nex-brand text-white' : 'border-nex-ink/15 bg-white text-nex-ink hover:border-nex-brand hover:text-nex-brand'}`}
       >
         All posts
       </Link>
 
       {headChips.map((c) => (
-        <ChipLink key={c.id} cat={c} />
+        <ChipLink key={c.id} cat={c} active={c.slug === activeSlug} />
       ))}
 
       {collapsedTail.length > 0 ? (
@@ -65,7 +68,7 @@ export function BlogCategoryChips({ cats, mobileVisible = 6 }: Props) {
           {/* Hidden on mobile when collapsed; always visible from md upwards. */}
           <div className="hidden md:contents">
             {collapsedTail.map((c) => (
-              <ChipLink key={c.id} cat={c} />
+              <ChipLink key={c.id} cat={c} active={c.slug === activeSlug} />
             ))}
           </div>
           <button
@@ -93,17 +96,18 @@ export function BlogCategoryChips({ cats, mobileVisible = 6 }: Props) {
   );
 }
 
-function ChipLink({ cat }: { cat: CategoryChip }) {
+function ChipLink({ cat, active = false }: { cat: CategoryChip; active?: boolean }) {
   const label = decodeHtmlEntities(cat.name);
   return (
     <Link
-      href={`/blog?category=${encodeURIComponent(cat.slug)}`}
-      className="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-nex-line bg-white px-3 py-2.5 text-left text-sm font-medium text-nex-ink/90 shadow-sm transition hover:border-nex-brand hover:text-nex-brand md:inline-flex md:max-w-[16rem] md:rounded-full md:px-3.5"
+      href={`/blog/?category=${encodeURIComponent(cat.slug)}`}
+      aria-current={active ? 'true' : undefined}
+      className={`flex min-h-[44px] items-center justify-between gap-2 rounded-2xl border px-3 py-2.5 text-left text-sm font-medium shadow-sm transition md:inline-flex md:max-w-[16rem] md:rounded-full md:px-3.5 ${active ? 'border-nex-brand bg-nex-brand text-white' : 'border-nex-line bg-white text-nex-ink/90 hover:border-nex-brand hover:text-nex-brand'}`}
     >
       <span className="min-w-0 flex-1 break-words leading-snug line-clamp-2 md:line-clamp-none md:truncate">
         {label}
       </span>
-      <span className="shrink-0 rounded-md bg-nex-bg px-1.5 py-0.5 text-[11px] font-semibold text-nex-muted tabular-nums">
+      <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-nex-bg text-nex-muted'}`}>
         {cat.post_count ?? 0}
       </span>
     </Link>

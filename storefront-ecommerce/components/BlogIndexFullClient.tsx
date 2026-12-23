@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { BlogCard } from '@/components/BlogCard';
 import { BlogCategoryChips } from '@/components/BlogCategoryChips';
@@ -38,25 +39,17 @@ export function BlogIndexFullClient({
   initialCategories: BlogCategory[];
   settings: SettingsPick;
 }) {
-  const [categorySlug, setCategorySlug] = useState('');
-  const [tagSlug, setTagSlug] = useState('');
+  const searchParams = useSearchParams();
+  const categorySlug = (searchParams.get('category') || '').trim();
+  const tagSlug = (searchParams.get('tag') || '').trim();
   const [posts, setPosts] = useState<BlogPostSummary[]>(initialPosts);
   const [categories, setCategories] = useState<BlogCategory[]>(initialCategories);
-
-  useEffect(() => {
-    const syncQuery = () => {
-      const sp = new URLSearchParams(window.location.search);
-      setCategorySlug(sp.get('category')?.trim() || '');
-      setTagSlug(sp.get('tag')?.trim() || '');
-    };
-    syncQuery();
-    window.addEventListener('popstate', syncQuery);
-    return () => window.removeEventListener('popstate', syncQuery);
-  }, []);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const ts = Date.now(); // cache buster — forces fresh response on every load
+    setLoading(true);
     (async () => {
       try {
         const postQuery = new URLSearchParams({ per_page: '24', _t: String(ts) });
@@ -70,7 +63,9 @@ export function BlogIndexFullClient({
         if (Array.isArray(listRaw?.items)) setPosts(listRaw.items);
         if (Array.isArray(catRaw?.items)) setCategories(catRaw.items);
       } catch {
-        /* keep SSR snapshot on error */
+        /* keep current snapshot on error */
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => {
@@ -109,7 +104,17 @@ export function BlogIndexFullClient({
               : 'Latest articles, study guides and announcements from our team.'}
           </p>
 
-          <BlogCategoryChips cats={chipCats} />
+          <BlogCategoryChips cats={chipCats} activeSlug={categorySlug} />
+          {tagSlug ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-nex-brand/10 px-3 py-1 font-semibold text-nex-brand">
+                Tag: #{decodeHtmlEntities(tagSlug.replace(/-/g, ' '))}
+              </span>
+              <Link href="/blog/" className="text-xs font-semibold text-nex-muted underline underline-offset-4 hover:text-nex-brand">
+                Clear filter
+              </Link>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -132,14 +137,23 @@ export function BlogIndexFullClient({
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
               </svg>
             </div>
-            <h2 className="text-lg font-semibold text-nex-ink">No posts published yet</h2>
+            <h2 className="text-lg font-semibold text-nex-ink">
+              {categorySlug || tagSlug ? 'No matching articles found' : 'No posts published yet'}
+            </h2>
             <p className="mt-1 text-sm text-nex-muted">
-              We&apos;re putting the finishing touches on our first articles — please check back shortly.
+              {categorySlug || tagSlug
+                ? 'Try selecting another category or view all published articles.'
+                : 'We\u2019re putting the finishing touches on our first articles \u2014 please check back shortly.'}
             </p>
+            {categorySlug || tagSlug ? (
+              <Link href="/blog/" className="nex-btn-primary mt-5 inline-flex items-center">
+                View all posts
+              </Link>
+            ) : null}
           </div>
         </section>
       ) : (
-        <>
+        <div className={loading ? 'opacity-60 transition-opacity duration-200' : 'transition-opacity duration-200'}>
           {featured ? (
             <section className="nex-container pt-10 md:pt-14">
               <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -280,7 +294,7 @@ export function BlogIndexFullClient({
                 <section className="nex-card p-5">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-nex-ink">Browse categories</h3>
-                    <Link href="/blog" className="text-xs font-medium text-nex-muted hover:text-nex-brand">
+                    <Link href="/blog/" className="text-xs font-medium text-nex-muted hover:text-nex-brand">
                       View all
                     </Link>
                   </div>
@@ -288,19 +302,23 @@ export function BlogIndexFullClient({
                     <p className="mt-3 text-sm text-nex-muted">No categories yet.</p>
                   ) : (
                     <ul className="mt-3 divide-y divide-nex-line/70">
-                      {sortedCats.map((c) => (
-                        <li key={c.id}>
-                          <Link
-                            href={`/blog?category=${encodeURIComponent(c.slug)}`}
-                            className="group flex items-center justify-between py-2.5 text-sm"
-                          >
-                            <span className="text-nex-ink group-hover:text-nex-brand">{decodeHtmlEntities(c.name)}</span>
-                            <span className="rounded-full bg-nex-bg px-2 py-0.5 text-[11px] font-semibold text-nex-muted group-hover:bg-nex-brand/10 group-hover:text-nex-brand">
-                              {c.post_count ?? 0}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
+                      {sortedCats.map((c) => {
+                        const isActive = c.slug === categorySlug;
+                        return (
+                          <li key={c.id}>
+                            <Link
+                              href={`/blog/?category=${encodeURIComponent(c.slug)}`}
+                              className="group flex items-center justify-between py-2.5 text-sm"
+                              aria-current={isActive ? 'true' : undefined}
+                            >
+                              <span className={isActive ? 'font-bold text-nex-brand' : 'text-nex-ink group-hover:text-nex-brand'}>{decodeHtmlEntities(c.name)}</span>
+                              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isActive ? 'bg-nex-brand text-white' : 'bg-nex-bg text-nex-muted group-hover:bg-nex-brand/10 group-hover:text-nex-brand'}`}>
+                                {c.post_count ?? 0}
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </section>
@@ -322,7 +340,7 @@ export function BlogIndexFullClient({
               </aside>
             </div>
           </section>
-        </>
+        </div>
       )}
     </div>
   );
