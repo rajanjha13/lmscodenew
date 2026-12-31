@@ -344,7 +344,7 @@
 <div id="add_video_popup" class="video-popup-container mfp-hide">
     <div class="video-popup-header d-flex align-items-center justify-content-between">
         <h4 id="myModalLabel1" data-add-label="<?php echo html_escape($this->common->languageTranslator('ltr_add_video'));?>" style="margin:0;"><?php echo html_escape($this->common->languageTranslator('ltr_add_video'));?></h4>
-        <button type="button" class="close text-white border-0 bg-transparent" onclick="$.magnificPopup.close();" style="font-size:24px; line-height:1; cursor:pointer; outline:none; padding:0; margin:0;">&times;</button>
+        <button type="button" class="close text-white border-0 bg-transparent" onclick="if(window.resetVideoModalForm){window.resetVideoModalForm($('#add_video_popup'));}else{$('#add_video_popup input[name=id]').val('');} $.magnificPopup.close();" style="font-size:24px; line-height:1; cursor:pointer; outline:none; padding:0; margin:0;">&times;</button>
     </div>
     <div class="video-popup-body">
         <form class="pxn_amin form" method="post" id="uploadForm">
@@ -663,6 +663,8 @@ window.addEventListener('load', function() {
 
     // Reset Google Drive picker when opening "Add Video"
     $(document).on('click', '.edu_admin_btn_video', function() {
+        $('#uploadForm input[name="id"]').val('').attr('value', '');
+        $('#uploadForm input[name="preview_type"]').val('not_preview');
         if (!isGdriveUploading) {
             resetGdriveUiState(true);
             setTimeout(function() {
@@ -1421,8 +1423,13 @@ window.addEventListener('load', function() {
             processGdriveQueue();
 
             // Reset modal so teacher can immediately add another video
-            $form[0].reset();
-            $form.find('select').trigger('change');
+            if (window.resetVideoModalForm) {
+                window.resetVideoModalForm($('#add_video_popup'));
+            } else {
+                $form[0].reset();
+                $form.find('input[name="id"]').val('').attr('value', '');
+                $form.find('select').trigger('change');
+            }
             resetGdriveUiState(true);
             if ($.magnificPopup) {
                 $.magnificPopup.close();
@@ -1465,6 +1472,11 @@ window.addEventListener('load', function() {
                 if (saveResp && (saveResp.status == 1 || saveResp.status === true)) {
                     $('#uploadStatus').removeClass('text-danger').addClass('text-success').text('Saved!');
                     notifyMsg('success', saveResp.msg || 'Video lecture saved successfully.');
+                    if (window.resetVideoModalForm) {
+                        window.resetVideoModalForm($('#add_video_popup'));
+                    } else {
+                        $form.find('input[name="id"]').val('').attr('value', '');
+                    }
                     resetGdriveUiState(true);
                     if ($.magnificPopup) {
                         $.magnificPopup.close();

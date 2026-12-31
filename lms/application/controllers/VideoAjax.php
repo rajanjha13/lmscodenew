@@ -716,34 +716,37 @@ class VideoAjax extends Ajaxcall {
                     }
                 }else{
                     $batch_data=$data_arr['batch'];
-                    $data_arr['added_by'] = $this->session->userdata('uid');
-                    $data_arr['status'] = 1; 
-                    $data_arr['added_at'] = date('Y-m-d H:i:s'); 
-                    $id = $data_arr['id'];
-                    unset($data_arr['id']); 
+                    $id = (int)$data_arr['id'];
+                    unset($data_arr['id']);
+                    // Preserve original added_at & added_by when editing an existing lecture
+                    // so folder chronology and audit timestamps are not destroyed.
+                    $data_arr['status'] = 1;
                     $data_arr = $this->security->xss_clean($data_arr);
                         
                     $target_vtype = ($raw_vtype === 'gdrive_enc') ? 'gdrive_enc' : 'gdrive';
-                    $ins = $this->db_model->update_data_limit('video_lectures', $is_gdrive ? array_merge($data_arr, array('url' => $gdrive_file_id, 'video_type' => $target_vtype)) : $data_arr, array('id'=>$id), 1);
+                    $update_where = array('id' => $id, 'admin_id' => (int)$data_arr['admin_id']);
+                    $ins = $this->db_model->update_data_limit('video_lectures', $is_gdrive ? array_merge($data_arr, array('url' => $gdrive_file_id, 'video_type' => $target_vtype)) : $data_arr, $update_where, 1);
                     if ($ins && $enc_ticket_data) {
                         $this->gdrive_cred_mgr->saveVideoEncryptionKey((int)$id, (int)$data_arr['admin_id'], $enc_ticket_data['key'], $enc_ticket_data['iv'], $enc_orig_mime, $enc_orig_size);
                     }
                     $title =$data_arr['title'];
                     $where ="video_lecture";
-                    $url=$data_arr['url'];
-                    
+                    $url = isset($data_arr['url']) ? (string)$data_arr['url'] : '';
+                    $match = array();
                     preg_match('%(?:youtube(?:-nocookie)?\.com/(?:[^/]+/.+/|(?:v|e(?:mbed)?)/|.*[?&]v=)|youtu\.be/)([^"&?/ ]{11})%i', $url, $match);
-                    $batch_data_id = json_decode($data_arr['batch']);
-                    for($i=0;$i<count($batch_data_id);$i++){
-                         $batch_id = $batch_data_id[$i];
-                         $push_url = $url;
-                         if ($is_gdrive) {
-                             if (!isset($this->gdrive_cred_mgr)) {
-                                 $this->load->library('GoogleDriveCredentialManager', null, 'gdrive_cred_mgr');
+                    $batch_data_id = json_decode($data_arr['batch'], true);
+                    if (is_array($batch_data_id)) {
+                        for($i=0;$i<count($batch_data_id);$i++){
+                             $batch_id = $batch_data_id[$i];
+                             $push_url = $url;
+                             if ($is_gdrive) {
+                                 if (!isset($this->gdrive_cred_mgr)) {
+                                     $this->load->library('GoogleDriveCredentialManager', null, 'gdrive_cred_mgr');
+                                 }
+                                 $push_url = $this->gdrive_cred_mgr->buildSignedStreamUrl((int) $data_arr['admin_id'], (int) $id, 0, (int) $batch_id, 7200);
                              }
-                             $push_url = $this->gdrive_cred_mgr->buildSignedStreamUrl((int) $data_arr['admin_id'], (int) $id, 0, (int) $batch_id, 7200);
-                         }
-                         $this->push_notification_android_video($batch_id,$title,$where,'',current($match),$push_url,$data_arr['video_type']);
+                             $this->push_notification_android_video($batch_id,$title,$where,'',!empty($match) ? current($match) : (string)$id,$push_url,$data_arr['video_type']);
+                        }
                     }
                 }
                 

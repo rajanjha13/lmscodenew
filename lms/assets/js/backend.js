@@ -1904,9 +1904,13 @@ $(document).on('click','.genrateMeetingId',function (){
             formdata.append('subject', $.trim(currentForm.find('select[name="subject"] option:selected').text()));
             formdata.append('topic', $.trim(currentForm.find('select[name="topic"] option:selected').text()));
             formdata.append('url', $.trim(currentForm.find('.video_url').val()));
-            formdata.append('video_type', $.trim($('input[name=video_type]:checked').val()));
-            formdata.append('preview_type', $.trim($('input[name=preview_type]').val()));
-            formdata.append('id', $.trim($('input[name=id]').val()));
+            formdata.append('video_type', $.trim(currentForm.find('input[name=video_type]:checked').val()));
+            formdata.append('preview_type', $.trim(currentForm.find('input[name=preview_type]').val()));
+            if (typeof formdata.set === 'function') {
+                formdata.set('id', $.trim(currentForm.find('input[name="id"]').val()));
+            } else {
+                formdata.append('id', $.trim(currentForm.find('input[name="id"]').val()));
+            }
 
             $.ajax({
                 xhr: function() {
@@ -1937,7 +1941,7 @@ $(document).on('click','.genrateMeetingId',function (){
                 success: function(resp) {
                     var resp = $.parseJSON(resp);
                     if (resp['status'] == '1') {
-                        $('#uploadForm')[0].reset();
+                        resetVideoModalForm($('#add_video_popup'));
                         $('#uploadStatus').html('<p style="color:#28A74B;">File has uploaded successfully!</p>');
                         toastr.success(resp['msg']);
 
@@ -4492,21 +4496,50 @@ $.magnificPopup.open({
         });
     }
 
+    function resetVideoModalForm($popup) {
+        if (!$popup || !$popup.length) {
+            $popup = $('#add_video_popup');
+        }
+        var $form = $popup.find('form');
+        if ($form.length) {
+            $form.trigger('reset');
+        }
+        // HTML form.reset() does NOT clear <input type="hidden"> values in browsers.
+        // Always wipe hidden id & preview_type explicitly so adding a video after an edit
+        // can NEVER silently overwrite the previously edited video row.
+        $popup.find('input[name="id"]').val('').attr('value', '');
+        $popup.find('input[name="preview_type"]').val('not_preview');
+        $popup.find('#myModalLabel1').text($popup.find('#myModalLabel1').data('add-label') || 'Add Video');
+        $popup.find('#video_submit_button').val($popup.find('#video_submit_button').data('add-label') || 'Submit');
+        $popup.find('[name="batch[]"]').val(null).trigger('change');
+        $popup.find('[name="subject"]').val('').trigger('change.select2');
+        $popup.find('[name="topic"]').val('').trigger('change.select2');
+        $popup.find('textarea[name="description"]').val('');
+        $popup.find('input[name="url"]').val('');
+        $popup.find('input[name="title"]').val('');
+        $popup.find('.fileNameShow').empty();
+        $popup.find('#uploadStatus').empty();
+    }
+    window.resetVideoModalForm = resetVideoModalForm;
+
     $(document).on('click', '.edit_video_url', function() {
         var id = $(this).attr('data-id');
         var tableName = $(this).attr('data-table');
         var fallbackBatchIds = $(this).attr('data-batch_id');
         var parentDiv = $('#add_video_popup');
-        var $form = parentDiv.find('form');
 
-        $form.trigger('reset');
+        resetVideoModalForm(parentDiv);
         parentDiv.find('#myModalLabel1').text('Edit Video');
         parentDiv.find('#video_submit_button').val('Update Video');
-        parentDiv.find('.fileNameShow').empty();
 
         $.magnificPopup.open({
             items: { src: '#add_video_popup' },
-            type: 'inline'
+            type: 'inline',
+            callbacks: {
+                close: function() {
+                    resetVideoModalForm(parentDiv);
+                }
+            }
         });
         prepareVideoBatchSelect(parentDiv);
 
@@ -5253,18 +5286,10 @@ $.magnificPopup.open({
 
     $(document).on('click', '.mfp-close,.edu_admin_btn_video', function() {
         var $popup = $('#add_video_popup');
-        $popup.find('form').trigger('reset');
+        resetVideoModalForm($popup);
         if ($(this).hasClass('edu_admin_btn_video')) {
-            $popup.find('#myModalLabel1').text($popup.find('#myModalLabel1').data('add-label') || 'Add Video');
-            $popup.find('#video_submit_button').val($popup.find('#video_submit_button').data('add-label'));
             window.setTimeout(function() { prepareVideoBatchSelect($popup); }, 0);
         }
-        $popup.find('[name="subject"]').val('').trigger('change.select2');
-        $popup.find('[name="topic"]').val('').trigger('change.select2');
-        $popup.find('textarea[name="description"]').val('');
-        $popup.find('input[name="url"]').val('');
-        $popup.find('input[name="title"]').val('');
-        $popup.find('.fileNameShow').empty();
         $('#newPass').val('');
         $('#confirmPass').val('');
         $('#input_feilds_teacher').find('[name="teach_image"]').removeClass('error');
