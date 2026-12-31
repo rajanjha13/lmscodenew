@@ -13003,9 +13003,12 @@ function get_videos_student()
         $batch_sql_parts[] = 'batch LIKE '.$this->db->escape('%,'.$student_batch_id.',%');
         $batch_sql_parts[] = 'batch LIKE '.$this->db->escape('%,'.$student_batch_id.']%');
         $batch_sql_parts[] = 'batch LIKE '.$this->db->escape('%['.$student_batch_id.']%');
+        if (ctype_digit((string)$student_batch_id)) {
+            $batch_sql_parts[] = 'FIND_IN_SET('.(int)$student_batch_id.', batch) > 0';
+        }
         $batch_where = '('.implode(' OR ',array_unique($batch_sql_parts)).')';
 
-        // Match by chapter_id (exact/JSON/CSV) first; only use exact chapter_name if needed, never loose LIKE '%name%' across subjects
+        // Match by chapter_id (exact/JSON/CSV) first; only use exact trimmed case-insensitive chapter_name if needed, never loose LIKE '%name%' across subjects
         $topic_sql_parts = array();
         $topic_sql_parts[] = 'topic = '.$this->db->escape((string)$chapter_id);
         $topic_sql_parts[] = 'topic LIKE '.$this->db->escape('%"'.$chapter_id.'"%');
@@ -13015,7 +13018,10 @@ function get_videos_student()
         $topic_sql_parts[] = 'topic LIKE '.$this->db->escape('%['.$chapter_id.']%');
         $topic_sql_parts[] = 'topic LIKE '.$this->db->escape((string)$chapter_id . ',%');
         $topic_sql_parts[] = 'topic LIKE '.$this->db->escape('%,' . (string)$chapter_id);
-        $topic_sql_parts[] = 'topic = '.$this->db->escape($chapter_name);
+        if (ctype_digit((string)$chapter_id)) {
+            $topic_sql_parts[] = 'FIND_IN_SET('.(int)$chapter_id.', topic) > 0';
+        }
+        $topic_sql_parts[] = 'LOWER(TRIM(topic)) = '.$this->db->escape(strtolower(trim((string)$chapter_name)));
         $topic_where = '('.implode(' OR ', array_unique($topic_sql_parts)).')';
 
         $subject_where = '';

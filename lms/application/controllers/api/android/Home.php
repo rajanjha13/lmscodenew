@@ -1544,30 +1544,70 @@ public function otherBatchData($data){
                 }
             }
             if ($batchIdFilter !== '') {
-                $bStr = (string)(int)$batchIdFilter;
+                $bInt = (int)$batchIdFilter;
+                $bStr = (string)$bInt;
+                $sInt = ctype_digit($subjIdFilter) ? (int)$subjIdFilter : 0;
+                $subjNameLower = strtolower(trim($subjNameFilter));
                 // Single grouped query replaces N+1 COUNT(*) queries inside the chapter loop.
+                $subjSql = "(subject = ? OR subject LIKE ? OR subject LIKE ? OR subject LIKE ? OR subject LIKE ? OR subject LIKE ?";
+                $subjBinds = array(
+                    $subjIdFilter,
+                    '%"'.$subjIdFilter.'"%',
+                    '%['.$subjIdFilter.',%',
+                    '%,'.$subjIdFilter.',%',
+                    '%,'.$subjIdFilter.']%',
+                    '%['.$subjIdFilter.']%',
+                );
+                if ($sInt > 0) {
+                    $subjSql .= " OR FIND_IN_SET(?, subject) > 0";
+                    $subjBinds[] = $sInt;
+                }
+                if ($subjNameLower !== '') {
+                    $subjSql .= " OR LOWER(TRIM(subject)) = ?";
+                    $subjBinds[] = $subjNameLower;
+                }
+                $subjSql .= ")";
+
+                $batchSql = "(batch = ? OR batch LIKE ? OR batch LIKE ? OR batch LIKE ? OR batch LIKE ? OR batch LIKE ?";
+                $batchBinds = array(
+                    $bStr,
+                    '%"'.$bStr.'"%',
+                    '%['.$bStr.',%',
+                    '%,'.$bStr.',%',
+                    '%,'.$bStr.']%',
+                    '%['.$bStr.']%',
+                );
+                if ($bInt > 0) {
+                    $batchSql .= " OR FIND_IN_SET(?, batch) > 0";
+                    $batchBinds[] = $bInt;
+                }
+                $batchSql .= ")";
+
                 $vcRows = $this->db->query(
                     "SELECT topic, COUNT(*) AS c FROM video_lectures
                      WHERE status = 1
-                       AND (subject = ? OR (? != '' AND subject = ?))
-                       AND (batch = ? OR batch LIKE ? OR batch LIKE ? OR batch LIKE ?)
+                       AND $subjSql
+                       AND $batchSql
                      GROUP BY topic",
-                    array($subjIdFilter, $subjNameFilter, $subjNameFilter, $bStr, '%"'.$bStr.'"%', '%['.$bStr.',%', '%,'.$bStr.']%')
+                    array_merge($subjBinds, $batchBinds)
                 );
                 $vcMap = array();
                 if ($vcRows) {
                     foreach ($vcRows->result_array() as $vr) {
-                        $tKey = trim((string)$vr['topic']);
+                        $tKey = strtolower(trim((string)$vr['topic']));
+                        if ($tKey === '') {
+                            continue;
+                        }
                         $vcMap[$tKey] = isset($vcMap[$tKey]) ? ($vcMap[$tKey] + (int)$vr['c']) : (int)$vr['c'];
                     }
                 }
                 $filtered = array();
                 foreach ($chapter as $ch) {
                     $cidStr = (string)(int)$ch['id'];
-                    $cname = isset($ch['chapterName']) ? trim((string)$ch['chapterName']) : '';
+                    $cnameKey = isset($ch['chapterName']) ? strtolower(trim((string)$ch['chapterName'])) : '';
                     $vc = isset($vcMap[$cidStr]) ? $vcMap[$cidStr] : 0;
-                    if ($cname !== '' && $cname !== $cidStr && isset($vcMap[$cname])) {
-                        $vc += $vcMap[$cname];
+                    if ($cnameKey !== '' && $cnameKey !== $cidStr && isset($vcMap[$cnameKey])) {
+                        $vc += $vcMap[$cnameKey];
                     }
                     $ch['videoCount'] = $vc;
                     if (!$onlyWithVideos || $vc > 0) {
@@ -1672,29 +1712,56 @@ public function otherBatchData($data){
         }
     }
     
-    // Match chapter by either chapter name or chapter ID in `topic`
+    // Match chapter by chapter ID (exact/JSON/CSV) or trimmed case-insensitive chapter name.
+    // Raw SQL clauses are applied via $this->db->where(..., NULL, FALSE) so CI3 _compile_wh()
+    // cannot mangle FIND_IN_SET(), LOWER(TRIM()), or names containing "OR"/"AND".
     $conditions = array(
         'batch' => $batch_id,
         'status' => 1
     );
-    if ($chapter_id !== '' && $chapter_name !== '') {
-        $ch_id_esc = $this->db->escape((string) $chapter_id);
-        $ch_nm_esc = $this->db->escape((string) $chapter_name);
-        $conditions["(topic = $ch_nm_esc OR topic = $ch_id_esc)"] = NULL;
-    } elseif ($chapter_name !== '') {
-        $conditions['topic'] = $chapter_name;
-    } elseif ($chapter_id !== '') {
-        $conditions['topic'] = (string) $chapter_id;
-    }
-    
-    if ($subject_id) {
-        $sub_esc = $this->db->escape($subject_id);
-        if ($subject_name !== '') {
-            $sub_nm_esc = $this->db->escape($subject_name);
-            $conditions["(subject = $sub_esc OR subject = $sub_nm_esc)"] = NULL;
-        } else {
-            $conditions['subject'] = $subject_id;
+    $topic_where = '';
+    $topic_parts = array();
+    if ($chapter_id !== '') {
+        $ch_id_str = (string)$chapter_id;
+        $topic_parts[] = 'topic = '.$this->db->escape($ch_id_str);
+        $topic_parts[] = 'topic LIKE '.$this->db->escape('%"'.$ch_id_str.'"%');
+        $topic_parts[] = 'topic LIKE '.$this->db->escape('%['.$ch_id_str.',%');
+        $topic_parts[] = 'topic LIKE '.$this->db->escape('%,'.$ch_id_str.',%');
+        $topic_parts[] = 'topic LIKE '.$this->db->escape('%,'.$ch_id_str.']%');
+        $topic_parts[] = 'topic LIKE '.$this->db->escape('%['.$ch_id_str.']%');
+        if (ctype_digit($ch_id_str)) {
+            $topic_parts[] = 'FIND_IN_SET('.(int)$ch_id_str.', topic) > 0';
         }
+    }
+    $chapter_name_norm = strtolower(trim((string)$chapter_name));
+    if ($chapter_name_norm !== '') {
+        $topic_parts[] = 'LOWER(TRIM(topic)) = '.$this->db->escape($chapter_name_norm);
+    }
+    if (!empty($topic_parts)) {
+        $topic_where = '('.implode(' OR ', array_unique($topic_parts)).')';
+    }
+
+    $subject_where = '';
+    if ($subject_id) {
+        $sub_id_str = (string)$subject_id;
+        $sub_parts = array(
+            'subject = '.$this->db->escape($sub_id_str),
+            'subject LIKE '.$this->db->escape('%"'.$sub_id_str.'"%'),
+            'subject LIKE '.$this->db->escape('%['.$sub_id_str.',%'),
+            'subject LIKE '.$this->db->escape('%,'.$sub_id_str.',%'),
+            'subject LIKE '.$this->db->escape('%,'.$sub_id_str.']%'),
+            'subject LIKE '.$this->db->escape('%['.$sub_id_str.']%'),
+            'subject IS NULL',
+            "subject = ''",
+        );
+        if (ctype_digit($sub_id_str)) {
+            $sub_parts[] = 'FIND_IN_SET('.(int)$sub_id_str.', subject) > 0';
+        }
+        $sub_name_norm = strtolower(trim((string)$subject_name));
+        if ($sub_name_norm !== '') {
+            $sub_parts[] = 'LOWER(TRIM(subject)) = '.$this->db->escape($sub_name_norm);
+        }
+        $subject_where = '('.implode(' OR ', array_unique($sub_parts)).')';
     }
     
     // Optional: Filter by admin_id if provided
@@ -1703,6 +1770,12 @@ public function otherBatchData($data){
     }
     
     // Fetch videos
+    if ($topic_where !== '') {
+        $this->db->where($topic_where, NULL, FALSE);
+    }
+    if ($subject_where !== '') {
+        $this->db->where($subject_where, NULL, FALSE);
+    }
     $videos = $this->db_model->select_data(
         'id, admin_id as adminId, title, batch, topic, subject, url, status, ' .
         'added_by as addedBy, added_at as addedAt, video_type as videoType, ' .
@@ -1778,6 +1851,12 @@ public function otherBatchData($data){
     }
     
     // Count total videos for pagination
+    if ($topic_where !== '') {
+        $this->db->where($topic_where, NULL, FALSE);
+    }
+    if ($subject_where !== '') {
+        $this->db->where($subject_where, NULL, FALSE);
+    }
     $total_count = $this->db_model->countAll(
         'video_lectures use index (id)',
         $conditions

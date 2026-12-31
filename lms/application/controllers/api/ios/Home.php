@@ -1296,21 +1296,18 @@ public function otherBatchData($data){
      function video_lecture(){
         $data = $_REQUEST;
         if(isset($data['admin_id']) && isset($data['page_no']) && $data['batch_id']){
-            $startlimit = $data['page_no'];
+            $startlimit = max(1, (int)$data['page_no']);
             $admin_id = $data['admin_id'];
-            if($startlimit > 1){
-                $start = (($startlimit-1)*10)+1; 
-            }else{
-                $start = 0;
-            }
-            $limit = array(10,$start);
-            // $like = array('batch','"'.$data['batch_id'].'"');
+            $start = ($startlimit - 1) * 10;
+            $limit = array(10, $start);
+            $chapter_id = '';
             $chapter_name = '';
             $subject_id = 0;
             $subject_name = '';
             
             $chapter_param = isset($data['chapter']) ? trim((string)$data['chapter']) : '';
             if (ctype_digit($chapter_param)) {
+                $chapter_id = $chapter_param;
                 $chapter_info = $this->db_model->select_data('chapter_name, subject_id', 'chapters', array('id' => $chapter_param), 1);
                 if (!empty($chapter_info)) {
                     $chapter_name = $chapter_info[0]['chapter_name'];
@@ -1340,32 +1337,78 @@ public function otherBatchData($data){
                 'batch' => $data['batch_id'],
                 'status' => 1
             );
-            if ($chapter_name !== '') {
-                $conditions['topic'] = $chapter_name;
-            }
-            if ($subject_id) {
-                $sub_esc = $this->db->escape($subject_id);
-                if ($subject_name !== '') {
-                    $sub_nm_esc = $this->db->escape($subject_name);
-                    $conditions["(subject = $sub_esc OR subject = $sub_nm_esc)"] = NULL;
-                } else {
-                    $conditions['subject'] = $subject_id;
+            $topic_where = '';
+            $topic_parts = array();
+            if ($chapter_id !== '') {
+                $ch_id_str = (string)$chapter_id;
+                $topic_parts[] = 'topic = '.$this->db->escape($ch_id_str);
+                $topic_parts[] = 'topic LIKE '.$this->db->escape('%"'.$ch_id_str.'"%');
+                $topic_parts[] = 'topic LIKE '.$this->db->escape('%['.$ch_id_str.',%');
+                $topic_parts[] = 'topic LIKE '.$this->db->escape('%,'.$ch_id_str.',%');
+                $topic_parts[] = 'topic LIKE '.$this->db->escape('%,'.$ch_id_str.']%');
+                $topic_parts[] = 'topic LIKE '.$this->db->escape('%['.$ch_id_str.']%');
+                if (ctype_digit($ch_id_str)) {
+                    $topic_parts[] = 'FIND_IN_SET('.(int)$ch_id_str.', topic) > 0';
                 }
+            }
+            $chapter_name_norm = strtolower(trim((string)$chapter_name));
+            if ($chapter_name_norm !== '') {
+                $topic_parts[] = 'LOWER(TRIM(topic)) = '.$this->db->escape($chapter_name_norm);
+            }
+            if (!empty($topic_parts)) {
+                $topic_where = '('.implode(' OR ', array_unique($topic_parts)).')';
+            }
+            $subject_where = '';
+            if ($subject_id) {
+                $sub_id_str = (string)$subject_id;
+                $sub_parts = array(
+                    'subject = '.$this->db->escape($sub_id_str),
+                    'subject LIKE '.$this->db->escape('%"'.$sub_id_str.'"%'),
+                    'subject LIKE '.$this->db->escape('%['.$sub_id_str.',%'),
+                    'subject LIKE '.$this->db->escape('%,'.$sub_id_str.',%'),
+                    'subject LIKE '.$this->db->escape('%,'.$sub_id_str.']%'),
+                    'subject LIKE '.$this->db->escape('%['.$sub_id_str.']%'),
+                    'subject IS NULL',
+                    "subject = ''",
+                );
+                if (ctype_digit($sub_id_str)) {
+                    $sub_parts[] = 'FIND_IN_SET('.(int)$sub_id_str.', subject) > 0';
+                }
+                $sub_name_norm = strtolower(trim((string)$subject_name));
+                if ($sub_name_norm !== '') {
+                    $sub_parts[] = 'LOWER(TRIM(subject)) = '.$this->db->escape($sub_name_norm);
+                }
+                $subject_where = '('.implode(' OR ', array_unique($sub_parts)).')';
+            } elseif (trim((string)$subject_name) !== '') {
+                $subject_where = 'LOWER(TRIM(subject)) = '.$this->db->escape(strtolower(trim((string)$subject_name)));
             }
             if (!empty($admin_id)) {
                 $conditions['admin_id'] = $admin_id;
             }
             
-            $videos = $this->db_model->select_data('id,admin_id as adminId,title,batch,topic,subject,url,status,added_by as addedBy,added_at as addedAt,video_type as videoType, preview_type as previewType, description','video_lectures use index (id)',$conditions,$limit,array('video_lectures.id','desc'),$like);
+            // Apply raw SQL clauses with escape=FALSE so CI3 _compile_wh() cannot mangle functions or names containing OR/AND.
+            if ($topic_where !== '') {
+                $this->db->where($topic_where, NULL, FALSE);
+            }
+            if ($subject_where !== '') {
+                $this->db->where($subject_where, NULL, FALSE);
+            }
+            $videos = $this->db_model->select_data('id,admin_id as adminId,title,batch,topic,subject,url,status,added_by as addedBy,added_at as addedAt,video_type as videoType, preview_type as previewType, description','video_lectures use index (id)',$conditions,$limit,array('video_lectures.id','desc'),'');
 // 			echo $this->db->last_query();		die;	
             if(!empty($videos)){
                 foreach($videos as $key=>$value){
-                    $url = $value['url'];
+                    $url = isset($value['url']) ? (string)$value['url'] : '';
                     preg_match('%(?:youtube(?:-nocookie)?\.com/(?:[^/]+/.+/|(?:v|e(?:mbed)?)/|.*[?&]v=)|youtu\.be/)([^"&?/ ]{11})%i', $url, $match);
-                    $videos[$key]['videoId']=$match[1];
+                    $videos[$key]['videoId'] = isset($match[1]) ? $match[1] : '';
                 }
             }			
-            $num_rows = $this->db_model->countAll('video_lectures use index (id)',array('admin_id'=>$admin_id));
+            if ($topic_where !== '') {
+                $this->db->where($topic_where, NULL, FALSE);
+            }
+            if ($subject_where !== '') {
+                $this->db->where($subject_where, NULL, FALSE);
+            }
+            $num_rows = $this->db_model->countAll('video_lectures use index (id)', $conditions);
             if(!empty($videos)){
                 $googleApiKey = getenv('GOOGLE_API_KEY') ?: (string) $this->general_settings('google_api_key');
                 $arr = array(
